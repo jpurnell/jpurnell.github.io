@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="A Swift package that handles MCP protocol framing, HTTP transport, and authentication so that servers built on top of it only need to implement tools, resources, and prompts." />
+    <meta name="description" content="A macOS Swift package that handles MCP framing, HTTP, and auth so that servers built on top of it only have to supply tools, resources, and prompts." />
     <meta name="author" content="Justin Purnell" />
     <meta name="generator" content="Ignite v0.6.0" />
-    <title>SwiftMCPServer: A Swift MCP Server Library with HTTP Transport | Justin Purnell</title>
+    <title>SwiftMCPServer: A Swift HTTP Transport Layer for the Model Context Protocol | Justin Purnell</title>
     <link href="/css/bootstrap.min.css" rel="stylesheet" />
     <link href="/css/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="/css/ignite-core.min.css" rel="stylesheet" />
@@ -57,10 +57,10 @@
 })();
 </script>
     <meta property="og:site_name" content="Justin Purnell" />
-    <meta property="og:title" content="SwiftMCPServer: A Swift MCP Server Library with HTTP Transport" />
-    <meta name="twitter:title" content="SwiftMCPServer: A Swift MCP Server Library with HTTP Transport" />
-    <meta property="og:description" content="A Swift package that handles MCP protocol framing, HTTP transport, and authentication so that servers built on top of it only need to implement tools, resources, and prompts." />
-    <meta name="twitter:description" content="A Swift package that handles MCP protocol framing, HTTP transport, and authentication so that servers built on top of it only need to implement tools, resources, and prompts." />
+    <meta property="og:title" content="SwiftMCPServer: A Swift HTTP Transport Layer for the Model Context Protocol" />
+    <meta name="twitter:title" content="SwiftMCPServer: A Swift HTTP Transport Layer for the Model Context Protocol" />
+    <meta property="og:description" content="A macOS Swift package that handles MCP framing, HTTP, and auth so that servers built on top of it only have to supply tools, resources, and prompts." />
+    <meta name="twitter:description" content="A macOS Swift package that handles MCP framing, HTTP, and auth so that servers built on top of it only have to supply tools, resources, and prompts." />
     <meta property="og:url" content="https://www.justinpurnell.com/showcase/swiftmcpserver" />
     <meta name="twitter:domain" content="justinpurnell.com" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -136,7 +136,7 @@
         {
           "@type" : "ListItem",
           "item" : "https://www.justinpurnell.com/showcase/swiftmcpserver",
-          "name" : "SwiftMCPServer: A Swift MCP Server Library with HTTP Transport",
+          "name" : "SwiftMCPServer: A Swift HTTP Transport Layer for the Model Context Protocol",
           "position" : 2
         }
       ]
@@ -147,12 +147,12 @@
       "breadcrumb" : {
         "@id" : "https://www.justinpurnell.com/showcase/swiftmcpserver#breadcrumb"
       },
-      "description" : "A Swift package that handles MCP protocol framing, HTTP transport, and authentication so that servers built on top of it only need to implement tools, resources, and prompts.",
+      "description" : "A macOS Swift package that handles MCP framing, HTTP, and auth so that servers built on top of it only have to supply tools, resources, and prompts.",
       "inLanguage" : "en",
       "isPartOf" : {
         "@id" : "https://www.justinpurnell.com/#website"
       },
-      "name" : "SwiftMCPServer: A Swift MCP Server Library with HTTP Transport",
+      "name" : "SwiftMCPServer: A Swift HTTP Transport Layer for the Model Context Protocol",
       "url" : "https://www.justinpurnell.com/showcase/swiftmcpserver"
     }
   ]
@@ -181,28 +181,29 @@
       </nav>
     </header>
     <div class="ig-main-content">
-      <h1 class="mainTitle">SwiftMCPServer: A Swift MCP Server Library with HTTP Transport</h1>
+      <h1 class="mainTitle">SwiftMCPServer: A Swift HTTP Transport Layer for the Model Context Protocol</h1>
       <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">Internal Infrastructure</p>
       <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">3 min read</p>
       <div class="blurb" style="width: 70.0%; max-width: 800px">
         <blockquote>
-          <p>A Swift package that handles MCP protocol framing, HTTP transport, and authentication so that servers built on top of it only need to implement tools, resources, and prompts.</p>
+          <p>A macOS Swift package that handles MCP framing, HTTP, and auth so that servers built on top of it only have to supply tools, resources, and prompts.</p>
         </blockquote>
         <h2>Motivation</h2>
-        <p>The Model Context Protocol defines how AI models communicate with external servers — exchanging tools, resources, and prompts in a structured way. When I started building MCP-compatible servers in Swift, I kept reimplementing the same transport and framing layer: HTTP handling, session management, authentication, protocol encoding. That layer has nothing to do with what a specific server actually does, so I pulled it out into a standalone library.</p>
-        <p>The goal was a clean separation: this package owns protocol and transport; anything built on top of it owns the domain logic. A server author should be able to declare tools and respond to requests without touching MCP framing or HTTP at all.</p>
+        <p>The Model Context Protocol defines how AI models communicate with external servers — exchanging tools, resources, and prompts over a structured wire format. When I needed to build MCP-compatible servers in Swift, I kept finding the same boilerplate: session management, HTTP transport, authentication plumbing, TLS. None of that is specific to what any given server actually does, so I pulled it into a separate package.</p>
+        <p>The goal was a clean division of responsibility. Code that owns protocol and transport lives here. Code that owns what a server actually exposes lives elsewhere. A developer building a new MCP server on top of this package should not have to think about framing, HTTP, or auth at all.</p>
         <h2>Approach</h2>
-        <p>The package is written in Swift and targets macOS, using Swift Tools version 6.2. The core dependencies are <code>swift-mcp-sdk</code> for the MCP protocol layer, <code>swift-nio</code> and <code>swift-nio-ssl</code> for the HTTP transport, <code>swift-crypto</code> for cryptographic operations, and <code>swift-oauth</code> for authentication. <code>SwiftDiagnosticsKit</code> handles structured error reporting, and <code>swift-docc-plugin</code> supports documentation generation.</p>
-        <p>The package is organized into four targets: <code>SwiftMCPServer</code> as the main library, <code>ConformanceFixtures</code> and <code>ConformanceServer</code> as test infrastructure for verifying protocol conformance, and <code>SwiftMCPServerTests</code> for the test suite. The conformance targets exist specifically to validate that the library behaves correctly against the protocol spec, not just against its own internal expectations.</p>
-        <p>A <code>CLAUDE.md</code> file is present in the repository, which I used to document session startup context, development workflow conventions, key rules, quality gates, and references. This served as working documentation for maintaining consistency across the development process.</p>
+        <p>The package targets macOS and is written in Swift 6.2. The core transport is built on SwiftNIO and SwiftNIO HTTP/2, with TLS handled by SwiftNIO SSL and SwiftTLSKit. Authentication runs through swift-oauth and SwiftOAuthServer. The swift-mcp-sdk provides the protocol layer that this package wraps and exposes over HTTP.</p>
+        <p>The package defines several targets beyond the main library. <code>ConformanceServer</code> and <code>ConformanceFixtures</code> exist to verify protocol conformance against expected behavior. <code>KitSoakServer</code> runs the implementation under sustained load. <code>R1ShadowServer</code> is a separate target I use to test specific edge cases. The test target is <code>SwiftMCPServerTests</code>. Documentation is generated via swift-docc-plugin.</p>
+        <p>A <code>CLAUDE.md</code> file captures the development workflow, key rules, and quality gates for the project. I used Claude Code across four sessions — 37 messages, 8 commits — primarily for multi-task work. The sessions each reached their goals, though there were three instances of buggy generated code and one of a misunderstood request that I had to correct.</p>
         <h2>Results</h2>
-        <p>The project has 177 commits across 19 branches, with 41 tagged releases spanning from 1.0.0 through 5.5.0. Development started in March 2026 and the latest commit is from November 2026. The release history shows a consistent cadence of both minor feature releases and patch fixes — the jump from major version 1 through major version 5 reflects significant protocol or API evolution as the MCP spec and my own understanding of the problem matured.</p>
-        <p>There are 2 contributors to the repository.</p>
+        <p>The package has shipped 52 releases across roughly eight months of active development, from 1.0.0 through 6.2.0, with 251 commits across 11 branches. The version history reflects a fast iteration pace: major versions 1 through 6 each introduced breaking changes or significant new capability, while minor and patch versions refined behavior and fixed issues.</p>
+        <p>The conformance targets provide a reproducible way to validate that the implementation behaves correctly against the protocol spec. The soak target gives a way to catch resource or stability issues under load before they appear in dependent servers.</p>
         <h2>Decisions</h2>
-        <p><strong>Using swift-nio for transport.</strong> NIO is the standard low-level networking library in the Swift ecosystem. Using it directly means more code than a higher-level HTTP framework, but it gives full control over connection lifecycle and streaming behavior, which matters for a protocol that involves long-lived sessions.</p>
-        <p><strong>Separating conformance fixtures into their own target.</strong> Protocol conformance is easier to verify when you have a dedicated server implementation whose only job is to be correct. <code>ConformanceServer</code> exists for this reason — it’s not a demo, it’s a test fixture that runs against the actual library.</p>
-        <p><strong>Frequent releases.</strong> The jump from 1.x to 5.x in roughly eight months means the public API changed substantially and repeatedly. Some of that reflects the MCP spec itself evolving; some reflects decisions I revised once I saw how server authors actually used the library. The major version increments signal breaking changes rather than rewrites.</p>
-        <p><strong>What’s unfinished or uncertain.</strong> The <code>CLAUDE.md</code> references a quality gate, but I haven’t yet formalized what exactly must pass before a release. The conformance testing infrastructure exists, but the boundary between “conformance” and “unit test” is still blurry in practice. Transport support is currently HTTP only; other MCP transports (stdio, for example) are not covered by this package.</p>
+        <p><strong>Separating protocol/transport from application logic.</strong> The core constraint I set at the start was that this package owns the wire, not the application. Everything in the dependency list — NIO, TLS, OAuth — serves that constraint. Dependent servers import this package and implement their domain; they do not reimplement sessions or auth.</p>
+        <p><strong>Using SwiftNIO as the networking foundation.</strong> NIO is the standard for non-blocking I/O in Swift server work and integrates cleanly with the SSL and HTTP/2 layers I needed. The alternative would have been URLSession or a higher-level framework, neither of which gives the same control over connection and session lifecycle.</p>
+        <p><strong>Maintaining conformance targets as first-class build targets.</strong> Rather than putting conformance checks into the main test target, I kept <code>ConformanceServer</code> and <code>ConformanceFixtures</code> separate. This makes it possible to run the server against external protocol validators without coupling that to unit tests.</p>
+        <p><strong>Version cadence.</strong> The jump from 1.0.0 to 6.2.0 in roughly eight months reflects a project that was evolving alongside the protocol spec and alongside dependent servers that surfaced new requirements. Some of the major version bumps were driven by breaking changes in the MCP SDK or transport layer; some were driven by auth changes. The release history is complete but the changelog detail behind each version is not captured in this document.</p>
+        <p><strong>What is unfinished.</strong> There are no design proposals on record — the architecture evolved through direct implementation rather than written specs. That means the rationale for some earlier structural decisions lives in commit messages and the <code>CLAUDE.md</code> rather than in a dedicated design document. Whether the current session model is the right long-term abstraction for multi-tenant servers is an open question I haven’t resolved.</p>
       </div>
       <div class="showcase-infographics">
         <p>
@@ -267,14 +268,14 @@
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <rect class="ig-s1" x="24" y="68" width="24" height="3" /> 
             <text class="ig-label" x="24" y="106" font-size="30" font-weight="700" letter-spacing="-0.6">
-              177
+              251
             </text> 
             <text class="ig-muted" x="24" y="126" font-size="11" font-weight="600" letter-spacing="0.9">
               COMMITS
             </text> 
             <rect class="ig-s2" x="208" y="68" width="24" height="3" /> 
             <text class="ig-label" x="208" y="106" font-size="30" font-weight="700" letter-spacing="-0.6">
-              41
+              52
             </text> 
             <text class="ig-muted" x="208" y="126" font-size="11" font-weight="600" letter-spacing="0.9">
               RELEASES
@@ -350,7 +351,7 @@
               SwiftMCPServer — Commit Activity
             </text> 
             <text class="ig-muted" x="576" y="32" font-size="11" text-anchor="end">
-              ~19/month · peak 86 (177 total)
+              ~27/month · peak 86 (251 total)
             </text> 
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <rect class="ig-bar" x="25" y="141" width="59" height="7" /> 
@@ -361,7 +362,7 @@
             <rect class="ig-bar" x="331" y="129" width="59" height="19" /> 
             <rect class="ig-bar" x="393" y="64" width="59" height="84" /> 
             <rect class="ig-bar" x="454" y="111" width="59" height="37" /> 
-            <rect class="ig-bar" x="515" y="142" width="59" height="6" /> 
+            <rect class="ig-bar" x="515" y="69" width="59" height="79" /> 
             <line class="ig-hair" x1="24" y1="148" x2="576" y2="148" /> 
             <text class="ig-muted" x="55" y="166" font-size="10" text-anchor="middle">
               Mar
@@ -451,10 +452,21 @@
               SwiftMCPServer — Releases
             </text> 
             <text class="ig-muted" x="576" y="32" font-size="11" text-anchor="end">
-              41 releases · latest 5.5.0
+              52 releases · latest 6.2.0
             </text> 
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <line class="ig-hair" x1="24" y1="94" x2="576" y2="94" /> 
+            <rect class="ig-bar" x="567" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="563" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="561" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="561" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="561" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="559" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="559" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="555" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="555" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="555" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="538" y="78" width="2" height="16" /> 
             <rect class="ig-bar" x="516" y="78" width="2" height="16" /> 
             <rect class="ig-bar" x="516" y="78" width="2" height="16" /> 
             <rect class="ig-bar" x="514" y="78" width="2" height="16" /> 
@@ -496,8 +508,8 @@
             <rect class="ig-bar" x="177" y="78" width="2" height="16" /> 
             <rect class="ig-bar" x="177" y="78" width="2" height="16" /> 
             <rect class="ig-bar" x="177" y="78" width="2" height="16" /> 
-            <text class="ig-label" x="517" y="70" font-size="11" font-weight="700" text-anchor="middle">
-              5.5.0
+            <text class="ig-label" x="557" y="70" font-size="11" font-weight="700" text-anchor="middle">
+              6.2.0
             </text> 
             <text class="ig-label" x="178" y="70" font-size="11" font-weight="700" text-anchor="middle">
               1.1.2

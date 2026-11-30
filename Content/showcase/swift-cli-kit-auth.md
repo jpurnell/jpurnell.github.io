@@ -1,8 +1,8 @@
 ---
-title: SwiftCLIKitAuth: Account Sign-In for SwiftCLIKit Apps
-description: A Swift package that gathers credentials, runs prompts, and manages sign-in sessions for command-line tools and SSH apps built on SwiftCLIKit, without owning any identity decisions.
+title: SwiftCLIKitAuth: Account Sign-In Layer for SwiftCLIKit
+description: A Swift package that handles credential gathering, prompting, and session management for SwiftCLIKit apps — both local terminal and SSH — without touching identity verification or leaking refusal reasons.
 date: 2026-11-02 11:40
-lastModified: 2026-11-10
+lastModified: 2026-11-30
 tags: showcase, swift-cli-kit-auth, selfReflection
 layout: ShowcaseLayout
 style: caseStudy
@@ -10,48 +10,48 @@ project: SwiftCLIKitAuth
 published: true
 ---
 
-# SwiftCLIKitAuth: Account Sign-In for SwiftCLIKit Apps
+# SwiftCLIKitAuth: Account Sign-In Layer for SwiftCLIKit
 
-> A Swift package that gathers credentials, runs prompts, and manages sign-in sessions for command-line tools and SSH apps built on SwiftCLIKit, without owning any identity decisions.
+> A Swift package that handles credential gathering, prompting, and session management for SwiftCLIKit apps — both local terminal and SSH — without touching identity verification or leaking refusal reasons.
 
 ## Motivation
 
-SwiftCLIKit provides a foundation for building command-line tools in Swift. Some of those tools need accounts — a `mytool login` flow, or an SSH app that authenticates users before granting access. Without a shared package for this, every tool author would have to wire up credential prompts, session state, and sign-in flows from scratch, and would have to make their own choices about how to handle refusals and what to depend on.
+SwiftCLIKit apps that call account-bound services need a `login` command. SSH apps built on SwiftCLIKitSSH need to know who connected and whether the app admits them. Without a shared layer, every app author has to wire up credential prompts, session state, and sign-in flows from scratch.
 
-SwiftCLIKitAuth is the answer to that problem. Its mission, as stated in the project's MASTER_PLAN.md, is to establish who someone is (as a SwiftIdentity `Subject`), how strongly that was proven, and whether the app admits them — from a local terminal or over SSH. Identity verification itself stays in SwiftIdentity's `Authenticator`. This package gathers credentials, shows prompts, admits or refuses, and holds the session. Tools that don't need accounts pay nothing; tools that do add only the packages for the sign-in methods they use.
+I wanted a single package that handles that surface — gathering credentials, running prompts, admitting or refusing — while keeping identity verification entirely in SwiftIdentity's `Authenticator`. The package had to be pay-for-what-you-use: apps without accounts pull in nothing, and apps that do add only the targets they need.
 
-The design was driven by a proposal written before coding started — `2026-10-20_SwiftCLIKitAuth.md`, approved on 2026-10-24 at revision 7, with revisions 8 and 9 decided afterward. That proposal is the authority for what the package does and how it is shaped.
+The shape of that idea was settled before I wrote a line of code. A design proposal (`SwiftCLIKit/project/plans/proposals/2026-10-20_SwiftCLIKitAuth.md`) was approved on 2026-10-24 at revision 7, with revisions 8 and 9 — covering device sign-in closure ownership and other details — decided by me before development began. That proposal remained the authority throughout.
 
 ## Approach
 
-The package is structured around a clean separation of concerns enforced by its dependency rules:
+The package is split into two library targets: `SwiftCLIKitAuth` for local terminal flows and `SwiftCLIKitAuthSSH` for SSH. Each has its own test target. This keeps the SSH dependency chain — swift-nio, swift-nio-ssh — out of apps that don't need it.
 
-**Identity decisions stay out.** SwiftCLIKitAuth calls `Authenticator.authentication(for:)`, the statically dispatched form from SwiftIdentity. Because it uses that form, no layer in this package can print a reason for a refusal. Every failed sign-in surfaces as "Sign-in failed" — the package cannot leak why.
+Three design rules shaped every decision:
 
-**Method packages are not pulled in.** For device sign-in flows (such as OAuth), the app provides a closure. That means swift-oauth becomes the app's dependency, not SwiftCLIKitAuth's. This was a deliberate decision from revision 9 of the design proposal, keeping the package's dependency footprint minimal and giving app authors control over what they pull in.
+1. **Identity verification stays in SwiftIdentity.** The package calls `Authenticator.authentication(for:)`, the statically dispatched form. It never inspects the result for a reason; it only learns admitted or refused.
 
-**Two targets for two contexts.** The package splits into `SwiftCLIKitAuth` for local terminal sign-in and `SwiftCLIKitAuthSSH` for SSH app scenarios. Each has its own test target. SSH support builds on swift-nio and swift-nio-ssh; cryptographic operations use swift-crypto. The swift-docc-plugin is included for documentation generation.
+2. **Refusals stay private.** Because the package uses the statically dispatched authenticator form, no layer here can surface a reason. Every refusal the user sees reads "Sign-in failed", with no information about why.
 
-Platforms supported are macOS, iOS, and visionOS, using Swift Package Manager with tools version 6.2.
+3. **No auth method's dependencies belong here.** For device sign-in, the app passes a closure. `swift-oauth` or anything else it calls is the app's dependency, not this package's. This was revision 9 of the design proposal.
+
+The package builds on swift-cli-kit for terminal interaction, swift-identity for the `Subject` and `Authenticator` types, swift-crypto for any credential handling that needs it, and swift-nio plus swift-nio-ssh for the SSH target. swift-docc-plugin is present for documentation generation.
+
+The platforms are macOS, iOS, and visionOS, using Swift Tools version 6.2.
 
 ## Results
 
-The project reached v0.4.0 across 30 commits from a single contributor, with four releases shipped: v0.1.0, v0.2.0, v0.3.0, and v0.4.0. All commits landed within a two-day window between October 26 and 27, 2026.
+Five releases shipped across roughly four weeks (2026-10-26 to 2026-11-24): v0.1.0 through v0.5.0, across 31 commits on a single branch with one contributor.
 
-The package delivers:
-- Local terminal sign-in flow (`SwiftCLIKitAuth` target)
-- SSH app sign-in flow (`SwiftCLIKitAuthSSH` target)
-- Test coverage via `SwiftCLIKitAuthTests` and `SwiftCLIKitAuthSSHTests`
-- Documentation via swift-docc-plugin
+The two library targets — `SwiftCLIKitAuth` and `SwiftCLIKitAuthSSH` — are covered by `SwiftCLIKitAuthTests` and `SwiftCLIKitAuthSSHTests` respectively.
 
 ## Decisions
 
-**Design-first, then code.** The approved design proposal preceded all implementation. Revisions 8 and 9 were decided during delivery and shaped the closure-based device sign-in approach and the statically dispatched authenticator call. I followed the proposal as the authority rather than letting implementation decisions drift from it.
+**Statically dispatched authenticator form.** The design proposal specified `Authenticator.authentication(for:)` over any dynamically dispatched variant. The consequence is that neither the package nor any app layer built on it can read a refusal reason. That made the "Sign-in failed" behavior a structural guarantee rather than a convention.
 
-**Static dispatch for authentication.** Using `Authenticator.authentication(for:)` instead of a dynamically dispatched form means no code path in this package can inspect or surface a refusal reason. This was a deliberate privacy constraint: the package cannot accidentally expose why someone was refused.
+**Two separate library targets.** Splitting SSH support into `SwiftCLIKitAuthSSH` meant pulling swift-nio and swift-nio-ssh only into apps that use SSH auth. The tradeoff is two test targets to maintain.
 
-**Closure injection for OAuth-style flows.** Rather than depending on swift-oauth directly, device sign-in takes a closure from the app. This keeps swift-oauth out of the package's dependency graph and lets app authors manage that dependency themselves. The tradeoff is that app authors have a little more wiring to do, but they retain full control over their dependency surface.
+**Device sign-in via closure (revision 9).** Rather than taking a direct dependency on swift-oauth or any OAuth library, the package accepts a closure from the app for device sign-in flows. The app owns the OAuth dependency; this package owns only the prompt and session state around it.
 
-**Split targets by context.** Separating the terminal and SSH targets means an app that only needs local sign-in does not pull in swift-nio or swift-nio-ssh. This follows the stated goal that apps pay only for what they use.
+**Single branch, no forks.** With one contributor over four weeks, the overhead of branch management wasn't justified. All 31 commits landed on the main branch directly.
 
-**What is unfinished or uncertain.** The MASTER_PLAN.md tracks delivery against the proposal, and the project reached v0.4.0 within two days. What remains open — additional sign-in methods, further platform coverage, or additional session management features — is not documented in the available inputs, so I cannot state it here.
+**What's unfinished.** The git history runs to v0.5.0 in roughly a month, which is fast for a package with two distinct targets and an SSH dependency chain. I don't have data on which of the three user-facing experiences (local `mytool login`, SSH with accounts, SSH without accounts) has complete coverage in the tests, or whether revision 8 of the design proposal is fully implemented. Those are the areas I'd verify before treating any release as stable for downstream use.

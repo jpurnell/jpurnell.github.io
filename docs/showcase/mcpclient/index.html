@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="A Swift 6 library implementing the Model Context Protocol client specification across HTTP/SSE, WebSocket, and stdio transports for macOS, iOS, tvOS, and watchOS." />
+    <meta name="description" content="A Swift package that implements the Model Context Protocol client specification, connecting Swift applications to MCP servers over HTTP/SSE, WebSocket, and stdio transports." />
     <meta name="author" content="Justin Purnell" />
     <meta name="generator" content="Ignite v0.6.0" />
-    <title>Swift MCP Client Library for Multi-Platform Apple Ecosystem | Justin Purnell</title>
+    <title>SwiftMCPClient: A Swift MCP Client Library | Justin Purnell</title>
     <link href="/css/bootstrap.min.css" rel="stylesheet" />
     <link href="/css/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="/css/ignite-core.min.css" rel="stylesheet" />
@@ -57,10 +57,10 @@
 })();
 </script>
     <meta property="og:site_name" content="Justin Purnell" />
-    <meta property="og:title" content="Swift MCP Client Library for Multi-Platform Apple Ecosystem" />
-    <meta name="twitter:title" content="Swift MCP Client Library for Multi-Platform Apple Ecosystem" />
-    <meta property="og:description" content="A Swift 6 library implementing the Model Context Protocol client specification across HTTP/SSE, WebSocket, and stdio transports for macOS, iOS, tvOS, and watchOS." />
-    <meta name="twitter:description" content="A Swift 6 library implementing the Model Context Protocol client specification across HTTP/SSE, WebSocket, and stdio transports for macOS, iOS, tvOS, and watchOS." />
+    <meta property="og:title" content="SwiftMCPClient: A Swift MCP Client Library" />
+    <meta name="twitter:title" content="SwiftMCPClient: A Swift MCP Client Library" />
+    <meta property="og:description" content="A Swift package that implements the Model Context Protocol client specification, connecting Swift applications to MCP servers over HTTP/SSE, WebSocket, and stdio transports." />
+    <meta name="twitter:description" content="A Swift package that implements the Model Context Protocol client specification, connecting Swift applications to MCP servers over HTTP/SSE, WebSocket, and stdio transports." />
     <meta property="og:url" content="https://www.justinpurnell.com/showcase/mcpclient" />
     <meta name="twitter:domain" content="justinpurnell.com" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -136,7 +136,7 @@
         {
           "@type" : "ListItem",
           "item" : "https://www.justinpurnell.com/showcase/mcpclient",
-          "name" : "Swift MCP Client Library for Multi-Platform Apple Ecosystem",
+          "name" : "SwiftMCPClient: A Swift MCP Client Library",
           "position" : 2
         }
       ]
@@ -147,12 +147,12 @@
       "breadcrumb" : {
         "@id" : "https://www.justinpurnell.com/showcase/mcpclient#breadcrumb"
       },
-      "description" : "A Swift 6 library implementing the Model Context Protocol client specification across HTTP/SSE, WebSocket, and stdio transports for macOS, iOS, tvOS, and watchOS.",
+      "description" : "A Swift package that implements the Model Context Protocol client specification, connecting Swift applications to MCP servers over HTTP/SSE, WebSocket, and stdio transports.",
       "inLanguage" : "en",
       "isPartOf" : {
         "@id" : "https://www.justinpurnell.com/#website"
       },
-      "name" : "Swift MCP Client Library for Multi-Platform Apple Ecosystem",
+      "name" : "SwiftMCPClient: A Swift MCP Client Library",
       "url" : "https://www.justinpurnell.com/showcase/mcpclient"
     }
   ]
@@ -181,29 +181,29 @@
       </nav>
     </header>
     <div class="ig-main-content">
-      <h1 class="mainTitle">Swift MCP Client Library for Multi-Platform Apple Ecosystem</h1>
+      <h1 class="mainTitle">SwiftMCPClient: A Swift MCP Client Library</h1>
       <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">Internal Infrastructure</p>
-      <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">3 min read</p>
+      <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">4 min read</p>
       <div class="blurb" style="width: 70.0%; max-width: 800px">
         <blockquote>
-          <p>A Swift 6 library implementing the Model Context Protocol client specification across HTTP/SSE, WebSocket, and stdio transports for macOS, iOS, tvOS, and watchOS.</p>
+          <p>A Swift package that implements the Model Context Protocol client specification, connecting Swift applications to MCP servers over HTTP/SSE, WebSocket, and stdio transports.</p>
         </blockquote>
         <h2>Motivation</h2>
-        <p>The Model Context Protocol defines a standard way for AI applications to connect to servers that expose tools, resources, and prompts. When I started this project in March 2026, there was no production-ready Swift client for MCP. That gap mattered for a few concrete use cases: Swift server-side apps built on Vapor or Hummingbird that need tool-use in an AI pipeline, iOS and macOS apps wanting MCP-powered features, and CLI tools following the Claude Desktop pattern of connecting to local subprocess servers.</p>
-        <p>I wanted a library that would work wherever Swift runs — not just on Apple platforms but server-side — and that would be spec-compliant against the MCP specification (currently 2024-11-05).</p>
+        <p>The Model Context Protocol defines a standard way for AI agents and applications to discover and invoke tools hosted on external servers. When I started this project in March 2026, there was no Swift client library that tracked the spec. I needed something that would work across the platforms Swift targets — server-side Vapor and Hummingbird apps, iOS and macOS applications, CLI tools — without being locked to any one hosting environment.</p>
+        <p>The initial framing in the MASTER_PLAN was “zero dependencies, Foundation only.” That was the aspiration. It didn’t hold: each transport I actually shipped required a real dependency — AsyncHTTPClient and NIO for Streamable HTTP, WebSocketKit for WebSocket, swift-crypto and swift-oauth for the OAuth flow. The plan now says this plainly: every dependency maps to a named, shipped feature. What stayed consistent across the whole project was the commitment to Swift 6 strict concurrency — actor-based, fully <code>Sendable</code>, no data races — and to spec compliance against the 2024-11-05 MCP specification.</p>
         <h2>Approach</h2>
-        <p>The library is structured around a protocol-based transport layer. Each transport — HTTP/SSE, Streamable HTTP, WebSocket, and stdio — implements the same interface, so the session layer above it doesn’t care how bytes move. This made it straightforward to add WebSocket support later without touching session logic.</p>
-        <p>The dependency list reflects which transports shipped: AsyncHTTPClient and SwiftNIO for Streamable HTTP, WebSocketKit for WebSocket transport, swift-crypto and swift-oauth for the OAuth flow. The original MASTER_PLAN.md described the project as zero-dependency; that claim was retired as each dependency was deliberately taken on for a named feature. The honest characterization now is minimal, purposeful dependencies.</p>
-        <p>The entire library targets Swift 6 strict concurrency. Session and transport types are actors or Sendable structs, with no shared mutable state crossing concurrency boundaries. That constraint shaped nearly every type boundary in the codebase.</p>
-        <p>Targets in the package serve distinct purposes: <code>MCPClient</code> is the library itself, <code>MCPExplorer</code> is a companion tool for interactively browsing an MCP server’s capabilities, and <code>MCPDump</code> is a diagnostic CLI that records raw protocol traffic. Both tools exercise the library against real servers, which surfaced edge cases that unit tests missed.</p>
+        <p>The library is structured around a protocol-based transport layer. Each transport (HTTP/SSE, Streamable HTTP, WebSocket, stdio subprocess) conforms to a shared protocol, so the session layer above doesn’t need to know which one it’s talking to. This also means custom transports can be added without touching the core. The session itself is an actor, which is the mechanism that enforces the Swift 6 concurrency guarantees throughout.</p>
+        <p>The package has five targets: <code>MCPClient</code> (the library), <code>MCPClientTests</code>, <code>MCPExplorer</code> (a companion tool for exercising a live server), <code>MCPExplorerTests</code>, and <code>MCPDump</code> (a diagnostic CLI). It targets macOS 14+, iOS 17+, tvOS 17+, and watchOS 10+, and builds with Swift tools version 6.2.</p>
+        <p>I used Claude Code for one multi-task session that produced 14 of the 131 total commits. That session covered multiple tasks across 25 messages. The friction log recorded 3 instances of incorrect claims, 2 wrong approaches, 2 cases of buggy code, and 2 unverified assumptions — most of which I caught and corrected before merge. The session outcome was recorded as mostly achieved.</p>
+        <p>The CLAUDE.md file captures the development workflow, key rules, and quality gate that govern the project, which I used to orient both my own work and the Claude Code session.</p>
         <h2>Results</h2>
-        <p>The project reached v0.14.0 across nine releases between March and October 2026, accumulating 110 commits on 3 branches. It supports macOS 14+, iOS 17+, tvOS 17+, and watchOS 10+. The package ships four transport implementations, an OAuth flow, and two bundled tools (MCPExplorer and MCPDump). Tests live in <code>MCPClientTests</code> and <code>MCPExplorerTests</code>.</p>
+        <p>The library has shipped 12 releases over roughly eight months, from v0.2.0 through v0.16.1, across 131 commits. The release cadence shows steady incremental work: the jump from v0.4.0 to v0.9.0 and then through the v0.1x series reflects the transport additions and OAuth work landing in sequence. The package is multi-platform and covers the four transport types called out in the spec. <code>MCPExplorer</code> and <code>MCPDump</code> are included as first-party tools for testing and diagnostics against real servers.</p>
         <h2>Decisions</h2>
-        <p><strong>Protocol-based transports over a concrete transport hierarchy.</strong> A protocol boundary means adding a custom transport requires implementing one type with no changes to session code. The tradeoff is some indirection; the payoff is that the WebSocket transport arrived without touching existing code.</p>
-        <p><strong>Accepting AsyncHTTPClient and SwiftNIO.</strong> The original plan said zero dependencies. Streamable HTTP required a real HTTP client with streaming support, and Foundation’s URLSession made that awkward on Linux. Taking AsyncHTTPClient was the cleaner path and the dependency was already a transitive presence in many server-side Swift projects. The same logic applied to WebSocketKit for the WebSocket transport.</p>
-        <p><strong>Swift 6 strict concurrency from the start.</strong> This added friction early — many types needed explicit Sendable conformances and actor isolation — but it meant the library was ready for Swift 6 when it finalized rather than requiring a migration pass later.</p>
-        <p><strong>Tracking the 2024-11-05 spec.</strong> The MCP specification is still evolving. The library targets one named revision, which means future spec changes will require deliberate update work. The alternative — tracking main — would introduce instability that’s harder to reason about for library consumers.</p>
-        <p><strong>What remains unfinished.</strong> The MASTER_PLAN.md notes the spec-alignment claim needs continuous attention as the MCP specification updates. The dependency list is purposeful but not minimal in an absolute sense; a future decision to drop WebSocketKit if that transport sees low adoption is open. Test coverage numbers aren’t recorded in the available data, so I can’t characterize how thoroughly the transport layer is exercised by the existing test targets.</p>
+        <p><strong>Accepting dependencies.</strong> The original differentiator was zero dependencies. I traded that for the ability to ship three additional transports and a complete OAuth flow. The current position — minimal, purposeful dependencies, one per feature — is the honest description of what the package actually is.</p>
+        <p><strong>Swift 6 strict concurrency from the start.</strong> This constrained every API and implementation decision. It ruled out patterns that would have been simpler to write but would have introduced data races. The actor model for sessions is a direct consequence.</p>
+        <p><strong>Protocol-based transports.</strong> Making each transport pluggable meant more upfront interface design, but it’s what allows the library to serve server-side, CLI, and app use cases from a single package without conditional compilation sprawl.</p>
+        <p><strong>Spec version pinned to 2024-11-05.</strong> The MCP spec is still evolving. Tracking a specific revision keeps the implementation coherent but means there is work to do as the spec moves. That is the main open question: how closely to track future spec revisions and when to increment the major version.</p>
+        <p><strong>MCPExplorer and MCPDump as targets in the same package.</strong> These are developer-facing tools rather than library code. Keeping them in the same package made iteration faster but means consumers of the library as a dependency pull in those targets’ dependencies unless they’re careful with their own target declarations. Whether to split them into a separate repository is unresolved.</p>
       </div>
       <div class="showcase-infographics">
         <p>
@@ -268,14 +268,14 @@
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <rect class="ig-s1" x="24" y="68" width="24" height="3" /> 
             <text class="ig-label" x="24" y="106" font-size="30" font-weight="700" letter-spacing="-0.6">
-              110
+              131
             </text> 
             <text class="ig-muted" x="24" y="126" font-size="11" font-weight="600" letter-spacing="0.9">
               COMMITS
             </text> 
             <rect class="ig-s2" x="208" y="68" width="24" height="3" /> 
             <text class="ig-label" x="208" y="106" font-size="30" font-weight="700" letter-spacing="-0.6">
-              9
+              12
             </text> 
             <text class="ig-muted" x="208" y="126" font-size="11" font-weight="600" letter-spacing="0.9">
               RELEASES
@@ -351,41 +351,45 @@
               MCPClient — Commit Activity
             </text> 
             <text class="ig-muted" x="576" y="32" font-size="11" text-anchor="end">
-              ~13/month · peak 52 (110 total)
+              ~14/month · peak 52 (131 total)
             </text> 
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
-            <rect class="ig-bar" x="25" y="124" width="67" height="24" /> 
-            <rect class="ig-bar" x="94" y="147" width="67" height="1" /> 
-            <rect class="ig-bar" x="163" y="145" width="67" height="3" /> 
-            <rect class="ig-bar" x="232" y="144" width="67" height="4" /> 
-            <rect class="ig-bar" x="301" y="144" width="67" height="4" /> 
-            <rect class="ig-bar" x="370" y="124" width="67" height="24" /> 
-            <rect class="ig-bar" x="439" y="64" width="67" height="84" /> 
-            <rect class="ig-bar" x="508" y="118" width="67" height="30" /> 
+            <rect class="ig-bar" x="25" y="124" width="59" height="24" /> 
+            <rect class="ig-bar" x="86" y="147" width="59" height="1" /> 
+            <rect class="ig-bar" x="147" y="145" width="59" height="3" /> 
+            <rect class="ig-bar" x="209" y="144" width="59" height="4" /> 
+            <rect class="ig-bar" x="270" y="144" width="59" height="4" /> 
+            <rect class="ig-bar" x="331" y="124" width="59" height="24" /> 
+            <rect class="ig-bar" x="393" y="64" width="59" height="84" /> 
+            <rect class="ig-bar" x="454" y="115" width="59" height="33" /> 
+            <rect class="ig-bar" x="515" y="118" width="59" height="30" /> 
             <line class="ig-hair" x1="24" y1="148" x2="576" y2="148" /> 
-            <text class="ig-muted" x="59" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="55" y="166" font-size="10" text-anchor="middle">
               Mar
             </text> 
-            <text class="ig-muted" x="128" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="116" y="166" font-size="10" text-anchor="middle">
               Apr
             </text> 
-            <text class="ig-muted" x="197" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="177" y="166" font-size="10" text-anchor="middle">
               May
             </text> 
-            <text class="ig-muted" x="266" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="239" y="166" font-size="10" text-anchor="middle">
               Jun
             </text> 
-            <text class="ig-muted" x="335" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="300" y="166" font-size="10" text-anchor="middle">
               Jul
             </text> 
-            <text class="ig-muted" x="404" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="361" y="166" font-size="10" text-anchor="middle">
               Aug
             </text> 
-            <text class="ig-muted" x="473" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="423" y="166" font-size="10" text-anchor="middle">
               Sep
             </text> 
-            <text class="ig-muted" x="542" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="484" y="166" font-size="10" text-anchor="middle">
               Oct
+            </text> 
+            <text class="ig-muted" x="545" y="166" font-size="10" text-anchor="middle">
+              Nov
             </text> 
           </svg> </p>
         <p>
@@ -448,48 +452,54 @@
               MCPClient — Releases
             </text> 
             <text class="ig-muted" x="576" y="32" font-size="11" text-anchor="end">
-              9 releases · latest v0.14.0
+              12 releases · latest v0.16.1
             </text> 
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <line class="ig-hair" x1="24" y1="94" x2="576" y2="94" /> 
-            <rect class="ig-bar" x="522" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="513" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="442" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="439" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="437" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="246" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="76" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="76" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="76" y="78" width="2" height="16" /> 
-            <text class="ig-label" x="523" y="70" font-size="11" font-weight="700" text-anchor="middle">
-              v0.14.0
+            <rect class="ig-bar" x="565" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="561" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="561" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="466" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="458" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="395" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="393" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="391" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="221" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="70" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="70" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="70" y="78" width="2" height="16" /> 
+            <text class="ig-label" x="550" y="70" font-size="11" font-weight="700" text-anchor="middle">
+              v0.16.1
             </text> 
-            <text class="ig-label" x="77" y="70" font-size="11" font-weight="700" text-anchor="middle">
+            <text class="ig-label" x="71" y="70" font-size="11" font-weight="700" text-anchor="middle">
               v0.4.0
             </text> 
-            <text class="ig-muted" x="59" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="55" y="112" font-size="10" text-anchor="middle">
               Mar
             </text> 
-            <text class="ig-muted" x="128" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="116" y="112" font-size="10" text-anchor="middle">
               Apr
             </text> 
-            <text class="ig-muted" x="197" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="177" y="112" font-size="10" text-anchor="middle">
               May
             </text> 
-            <text class="ig-muted" x="266" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="239" y="112" font-size="10" text-anchor="middle">
               Jun
             </text> 
-            <text class="ig-muted" x="335" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="300" y="112" font-size="10" text-anchor="middle">
               Jul
             </text> 
-            <text class="ig-muted" x="404" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="361" y="112" font-size="10" text-anchor="middle">
               Aug
             </text> 
-            <text class="ig-muted" x="473" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="423" y="112" font-size="10" text-anchor="middle">
               Sep
             </text> 
-            <text class="ig-muted" x="542" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="484" y="112" font-size="10" text-anchor="middle">
               Oct
+            </text> 
+            <text class="ig-muted" x="545" y="112" font-size="10" text-anchor="middle">
+              Nov
             </text> 
           </svg> </p>
       </div>

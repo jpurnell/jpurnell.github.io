@@ -1,8 +1,8 @@
 ---
-title: SwiftMCPServer: A Swift MCP Server Library with HTTP Transport
-description: A Swift package that handles MCP protocol framing, HTTP transport, and authentication so that servers built on top of it only need to implement tools, resources, and prompts.
+title: SwiftMCPServer: A Swift HTTP Transport Layer for the Model Context Protocol
+description: A macOS Swift package that handles MCP framing, HTTP, and auth so that servers built on top of it only have to supply tools, resources, and prompts.
 date: 2026-05-12 15:58
-lastModified: 2026-11-10
+lastModified: 2026-11-30
 tags: showcase, project, swiftmcpserver, infrastructure, selfReflection
 layout: ShowcaseLayout
 style: caseStudy
@@ -10,36 +10,38 @@ project: Internal Infrastructure
 published: true
 ---
 
-# SwiftMCPServer: A Swift MCP Server Library with HTTP Transport
+# SwiftMCPServer: A Swift HTTP Transport Layer for the Model Context Protocol
 
-> A Swift package that handles MCP protocol framing, HTTP transport, and authentication so that servers built on top of it only need to implement tools, resources, and prompts.
+> A macOS Swift package that handles MCP framing, HTTP, and auth so that servers built on top of it only have to supply tools, resources, and prompts.
 
 ## Motivation
 
-The Model Context Protocol defines how AI models communicate with external servers — exchanging tools, resources, and prompts in a structured way. When I started building MCP-compatible servers in Swift, I kept reimplementing the same transport and framing layer: HTTP handling, session management, authentication, protocol encoding. That layer has nothing to do with what a specific server actually does, so I pulled it out into a standalone library.
+The Model Context Protocol defines how AI models communicate with external servers — exchanging tools, resources, and prompts over a structured wire format. When I needed to build MCP-compatible servers in Swift, I kept finding the same boilerplate: session management, HTTP transport, authentication plumbing, TLS. None of that is specific to what any given server actually does, so I pulled it into a separate package.
 
-The goal was a clean separation: this package owns protocol and transport; anything built on top of it owns the domain logic. A server author should be able to declare tools and respond to requests without touching MCP framing or HTTP at all.
+The goal was a clean division of responsibility. Code that owns protocol and transport lives here. Code that owns what a server actually exposes lives elsewhere. A developer building a new MCP server on top of this package should not have to think about framing, HTTP, or auth at all.
 
 ## Approach
 
-The package is written in Swift and targets macOS, using Swift Tools version 6.2. The core dependencies are `swift-mcp-sdk` for the MCP protocol layer, `swift-nio` and `swift-nio-ssl` for the HTTP transport, `swift-crypto` for cryptographic operations, and `swift-oauth` for authentication. `SwiftDiagnosticsKit` handles structured error reporting, and `swift-docc-plugin` supports documentation generation.
+The package targets macOS and is written in Swift 6.2. The core transport is built on SwiftNIO and SwiftNIO HTTP/2, with TLS handled by SwiftNIO SSL and SwiftTLSKit. Authentication runs through swift-oauth and SwiftOAuthServer. The swift-mcp-sdk provides the protocol layer that this package wraps and exposes over HTTP.
 
-The package is organized into four targets: `SwiftMCPServer` as the main library, `ConformanceFixtures` and `ConformanceServer` as test infrastructure for verifying protocol conformance, and `SwiftMCPServerTests` for the test suite. The conformance targets exist specifically to validate that the library behaves correctly against the protocol spec, not just against its own internal expectations.
+The package defines several targets beyond the main library. `ConformanceServer` and `ConformanceFixtures` exist to verify protocol conformance against expected behavior. `KitSoakServer` runs the implementation under sustained load. `R1ShadowServer` is a separate target I use to test specific edge cases. The test target is `SwiftMCPServerTests`. Documentation is generated via swift-docc-plugin.
 
-A `CLAUDE.md` file is present in the repository, which I used to document session startup context, development workflow conventions, key rules, quality gates, and references. This served as working documentation for maintaining consistency across the development process.
+A `CLAUDE.md` file captures the development workflow, key rules, and quality gates for the project. I used Claude Code across four sessions — 37 messages, 8 commits — primarily for multi-task work. The sessions each reached their goals, though there were three instances of buggy generated code and one of a misunderstood request that I had to correct.
 
 ## Results
 
-The project has 177 commits across 19 branches, with 41 tagged releases spanning from 1.0.0 through 5.5.0. Development started in March 2026 and the latest commit is from November 2026. The release history shows a consistent cadence of both minor feature releases and patch fixes — the jump from major version 1 through major version 5 reflects significant protocol or API evolution as the MCP spec and my own understanding of the problem matured.
+The package has shipped 52 releases across roughly eight months of active development, from 1.0.0 through 6.2.0, with 251 commits across 11 branches. The version history reflects a fast iteration pace: major versions 1 through 6 each introduced breaking changes or significant new capability, while minor and patch versions refined behavior and fixed issues.
 
-There are 2 contributors to the repository.
+The conformance targets provide a reproducible way to validate that the implementation behaves correctly against the protocol spec. The soak target gives a way to catch resource or stability issues under load before they appear in dependent servers.
 
 ## Decisions
 
-**Using swift-nio for transport.** NIO is the standard low-level networking library in the Swift ecosystem. Using it directly means more code than a higher-level HTTP framework, but it gives full control over connection lifecycle and streaming behavior, which matters for a protocol that involves long-lived sessions.
+**Separating protocol/transport from application logic.** The core constraint I set at the start was that this package owns the wire, not the application. Everything in the dependency list — NIO, TLS, OAuth — serves that constraint. Dependent servers import this package and implement their domain; they do not reimplement sessions or auth.
 
-**Separating conformance fixtures into their own target.** Protocol conformance is easier to verify when you have a dedicated server implementation whose only job is to be correct. `ConformanceServer` exists for this reason — it's not a demo, it's a test fixture that runs against the actual library.
+**Using SwiftNIO as the networking foundation.** NIO is the standard for non-blocking I/O in Swift server work and integrates cleanly with the SSL and HTTP/2 layers I needed. The alternative would have been URLSession or a higher-level framework, neither of which gives the same control over connection and session lifecycle.
 
-**Frequent releases.** The jump from 1.x to 5.x in roughly eight months means the public API changed substantially and repeatedly. Some of that reflects the MCP spec itself evolving; some reflects decisions I revised once I saw how server authors actually used the library. The major version increments signal breaking changes rather than rewrites.
+**Maintaining conformance targets as first-class build targets.** Rather than putting conformance checks into the main test target, I kept `ConformanceServer` and `ConformanceFixtures` separate. This makes it possible to run the server against external protocol validators without coupling that to unit tests.
 
-**What's unfinished or uncertain.** The `CLAUDE.md` references a quality gate, but I haven't yet formalized what exactly must pass before a release. The conformance testing infrastructure exists, but the boundary between "conformance" and "unit test" is still blurry in practice. Transport support is currently HTTP only; other MCP transports (stdio, for example) are not covered by this package.
+**Version cadence.** The jump from 1.0.0 to 6.2.0 in roughly eight months reflects a project that was evolving alongside the protocol spec and alongside dependent servers that surfaced new requirements. Some of the major version bumps were driven by breaking changes in the MCP SDK or transport layer; some were driven by auth changes. The release history is complete but the changelog detail behind each version is not captured in this document.
+
+**What is unfinished.** There are no design proposals on record — the architecture evolved through direct implementation rather than written specs. That means the rationale for some earlier structural decisions lives in commit messages and the `CLAUDE.md` rather than in a dedicated design document. Whether the current session model is the right long-term abstraction for multi-tenant servers is an open question I haven't resolved.

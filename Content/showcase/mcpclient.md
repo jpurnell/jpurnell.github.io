@@ -1,8 +1,8 @@
 ---
-title: Swift MCP Client Library for Multi-Platform Apple Ecosystem
-description: A Swift 6 library implementing the Model Context Protocol client specification across HTTP/SSE, WebSocket, and stdio transports for macOS, iOS, tvOS, and watchOS.
+title: SwiftMCPClient: A Swift MCP Client Library
+description: A Swift package that implements the Model Context Protocol client specification, connecting Swift applications to MCP servers over HTTP/SSE, WebSocket, and stdio transports.
 date: 2026-05-12 15:58
-lastModified: 2026-11-10
+lastModified: 2026-11-30
 tags: showcase, mcpclient, infrastructure, selfReflection
 layout: ShowcaseLayout
 style: caseStudy
@@ -10,38 +10,38 @@ project: Internal Infrastructure
 published: true
 ---
 
-# Swift MCP Client Library for Multi-Platform Apple Ecosystem
+# SwiftMCPClient: A Swift MCP Client Library
 
-> A Swift 6 library implementing the Model Context Protocol client specification across HTTP/SSE, WebSocket, and stdio transports for macOS, iOS, tvOS, and watchOS.
+> A Swift package that implements the Model Context Protocol client specification, connecting Swift applications to MCP servers over HTTP/SSE, WebSocket, and stdio transports.
 
 ## Motivation
 
-The Model Context Protocol defines a standard way for AI applications to connect to servers that expose tools, resources, and prompts. When I started this project in March 2026, there was no production-ready Swift client for MCP. That gap mattered for a few concrete use cases: Swift server-side apps built on Vapor or Hummingbird that need tool-use in an AI pipeline, iOS and macOS apps wanting MCP-powered features, and CLI tools following the Claude Desktop pattern of connecting to local subprocess servers.
+The Model Context Protocol defines a standard way for AI agents and applications to discover and invoke tools hosted on external servers. When I started this project in March 2026, there was no Swift client library that tracked the spec. I needed something that would work across the platforms Swift targets — server-side Vapor and Hummingbird apps, iOS and macOS applications, CLI tools — without being locked to any one hosting environment.
 
-I wanted a library that would work wherever Swift runs — not just on Apple platforms but server-side — and that would be spec-compliant against the MCP specification (currently 2024-11-05).
+The initial framing in the MASTER_PLAN was "zero dependencies, Foundation only." That was the aspiration. It didn't hold: each transport I actually shipped required a real dependency — AsyncHTTPClient and NIO for Streamable HTTP, WebSocketKit for WebSocket, swift-crypto and swift-oauth for the OAuth flow. The plan now says this plainly: every dependency maps to a named, shipped feature. What stayed consistent across the whole project was the commitment to Swift 6 strict concurrency — actor-based, fully `Sendable`, no data races — and to spec compliance against the 2024-11-05 MCP specification.
 
 ## Approach
 
-The library is structured around a protocol-based transport layer. Each transport — HTTP/SSE, Streamable HTTP, WebSocket, and stdio — implements the same interface, so the session layer above it doesn't care how bytes move. This made it straightforward to add WebSocket support later without touching session logic.
+The library is structured around a protocol-based transport layer. Each transport (HTTP/SSE, Streamable HTTP, WebSocket, stdio subprocess) conforms to a shared protocol, so the session layer above doesn't need to know which one it's talking to. This also means custom transports can be added without touching the core. The session itself is an actor, which is the mechanism that enforces the Swift 6 concurrency guarantees throughout.
 
-The dependency list reflects which transports shipped: AsyncHTTPClient and SwiftNIO for Streamable HTTP, WebSocketKit for WebSocket transport, swift-crypto and swift-oauth for the OAuth flow. The original MASTER_PLAN.md described the project as zero-dependency; that claim was retired as each dependency was deliberately taken on for a named feature. The honest characterization now is minimal, purposeful dependencies.
+The package has five targets: `MCPClient` (the library), `MCPClientTests`, `MCPExplorer` (a companion tool for exercising a live server), `MCPExplorerTests`, and `MCPDump` (a diagnostic CLI). It targets macOS 14+, iOS 17+, tvOS 17+, and watchOS 10+, and builds with Swift tools version 6.2.
 
-The entire library targets Swift 6 strict concurrency. Session and transport types are actors or Sendable structs, with no shared mutable state crossing concurrency boundaries. That constraint shaped nearly every type boundary in the codebase.
+I used Claude Code for one multi-task session that produced 14 of the 131 total commits. That session covered multiple tasks across 25 messages. The friction log recorded 3 instances of incorrect claims, 2 wrong approaches, 2 cases of buggy code, and 2 unverified assumptions — most of which I caught and corrected before merge. The session outcome was recorded as mostly achieved.
 
-Targets in the package serve distinct purposes: `MCPClient` is the library itself, `MCPExplorer` is a companion tool for interactively browsing an MCP server's capabilities, and `MCPDump` is a diagnostic CLI that records raw protocol traffic. Both tools exercise the library against real servers, which surfaced edge cases that unit tests missed.
+The CLAUDE.md file captures the development workflow, key rules, and quality gate that govern the project, which I used to orient both my own work and the Claude Code session.
 
 ## Results
 
-The project reached v0.14.0 across nine releases between March and October 2026, accumulating 110 commits on 3 branches. It supports macOS 14+, iOS 17+, tvOS 17+, and watchOS 10+. The package ships four transport implementations, an OAuth flow, and two bundled tools (MCPExplorer and MCPDump). Tests live in `MCPClientTests` and `MCPExplorerTests`.
+The library has shipped 12 releases over roughly eight months, from v0.2.0 through v0.16.1, across 131 commits. The release cadence shows steady incremental work: the jump from v0.4.0 to v0.9.0 and then through the v0.1x series reflects the transport additions and OAuth work landing in sequence. The package is multi-platform and covers the four transport types called out in the spec. `MCPExplorer` and `MCPDump` are included as first-party tools for testing and diagnostics against real servers.
 
 ## Decisions
 
-**Protocol-based transports over a concrete transport hierarchy.** A protocol boundary means adding a custom transport requires implementing one type with no changes to session code. The tradeoff is some indirection; the payoff is that the WebSocket transport arrived without touching existing code.
+**Accepting dependencies.** The original differentiator was zero dependencies. I traded that for the ability to ship three additional transports and a complete OAuth flow. The current position — minimal, purposeful dependencies, one per feature — is the honest description of what the package actually is.
 
-**Accepting AsyncHTTPClient and SwiftNIO.** The original plan said zero dependencies. Streamable HTTP required a real HTTP client with streaming support, and Foundation's URLSession made that awkward on Linux. Taking AsyncHTTPClient was the cleaner path and the dependency was already a transitive presence in many server-side Swift projects. The same logic applied to WebSocketKit for the WebSocket transport.
+**Swift 6 strict concurrency from the start.** This constrained every API and implementation decision. It ruled out patterns that would have been simpler to write but would have introduced data races. The actor model for sessions is a direct consequence.
 
-**Swift 6 strict concurrency from the start.** This added friction early — many types needed explicit Sendable conformances and actor isolation — but it meant the library was ready for Swift 6 when it finalized rather than requiring a migration pass later.
+**Protocol-based transports.** Making each transport pluggable meant more upfront interface design, but it's what allows the library to serve server-side, CLI, and app use cases from a single package without conditional compilation sprawl.
 
-**Tracking the 2024-11-05 spec.** The MCP specification is still evolving. The library targets one named revision, which means future spec changes will require deliberate update work. The alternative — tracking main — would introduce instability that's harder to reason about for library consumers.
+**Spec version pinned to 2024-11-05.** The MCP spec is still evolving. Tracking a specific revision keeps the implementation coherent but means there is work to do as the spec moves. That is the main open question: how closely to track future spec revisions and when to increment the major version.
 
-**What remains unfinished.** The MASTER_PLAN.md notes the spec-alignment claim needs continuous attention as the MCP specification updates. The dependency list is purposeful but not minimal in an absolute sense; a future decision to drop WebSocketKit if that transport sees low adoption is open. Test coverage numbers aren't recorded in the available data, so I can't characterize how thoroughly the transport layer is exercised by the existing test targets.
+**MCPExplorer and MCPDump as targets in the same package.** These are developer-facing tools rather than library code. Keeping them in the same package made iteration faster but means consumers of the library as a dependency pull in those targets' dependencies unless they're careful with their own target declarations. Whether to split them into a separate repository is unresolved.

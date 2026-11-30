@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="A Swift package that gathers credentials, runs prompts, and manages sign-in sessions for command-line tools and SSH apps built on SwiftCLIKit, without owning any identity decisions." />
+    <meta name="description" content="A Swift package that handles credential gathering, prompting, and session management for SwiftCLIKit apps — both local terminal and SSH — without touching identity verification or leaking refusal reasons." />
     <meta name="author" content="Justin Purnell" />
     <meta name="generator" content="Ignite v0.6.0" />
-    <title>SwiftCLIKitAuth: Account Sign-In for SwiftCLIKit Apps | Justin Purnell</title>
+    <title>SwiftCLIKitAuth: Account Sign-In Layer for SwiftCLIKit | Justin Purnell</title>
     <link href="/css/bootstrap.min.css" rel="stylesheet" />
     <link href="/css/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="/css/ignite-core.min.css" rel="stylesheet" />
@@ -57,10 +57,10 @@
 })();
 </script>
     <meta property="og:site_name" content="Justin Purnell" />
-    <meta property="og:title" content="SwiftCLIKitAuth: Account Sign-In for SwiftCLIKit Apps" />
-    <meta name="twitter:title" content="SwiftCLIKitAuth: Account Sign-In for SwiftCLIKit Apps" />
-    <meta property="og:description" content="A Swift package that gathers credentials, runs prompts, and manages sign-in sessions for command-line tools and SSH apps built on SwiftCLIKit, without owning any identity decisions." />
-    <meta name="twitter:description" content="A Swift package that gathers credentials, runs prompts, and manages sign-in sessions for command-line tools and SSH apps built on SwiftCLIKit, without owning any identity decisions." />
+    <meta property="og:title" content="SwiftCLIKitAuth: Account Sign-In Layer for SwiftCLIKit" />
+    <meta name="twitter:title" content="SwiftCLIKitAuth: Account Sign-In Layer for SwiftCLIKit" />
+    <meta property="og:description" content="A Swift package that handles credential gathering, prompting, and session management for SwiftCLIKit apps — both local terminal and SSH — without touching identity verification or leaking refusal reasons." />
+    <meta name="twitter:description" content="A Swift package that handles credential gathering, prompting, and session management for SwiftCLIKit apps — both local terminal and SSH — without touching identity verification or leaking refusal reasons." />
     <meta property="og:url" content="https://www.justinpurnell.com/showcase/swift-cli-kit-auth" />
     <meta name="twitter:domain" content="justinpurnell.com" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -136,7 +136,7 @@
         {
           "@type" : "ListItem",
           "item" : "https://www.justinpurnell.com/showcase/swift-cli-kit-auth",
-          "name" : "SwiftCLIKitAuth: Account Sign-In for SwiftCLIKit Apps",
+          "name" : "SwiftCLIKitAuth: Account Sign-In Layer for SwiftCLIKit",
           "position" : 2
         }
       ]
@@ -147,12 +147,12 @@
       "breadcrumb" : {
         "@id" : "https://www.justinpurnell.com/showcase/swift-cli-kit-auth#breadcrumb"
       },
-      "description" : "A Swift package that gathers credentials, runs prompts, and manages sign-in sessions for command-line tools and SSH apps built on SwiftCLIKit, without owning any identity decisions.",
+      "description" : "A Swift package that handles credential gathering, prompting, and session management for SwiftCLIKit apps — both local terminal and SSH — without touching identity verification or leaking refusal reasons.",
       "inLanguage" : "en",
       "isPartOf" : {
         "@id" : "https://www.justinpurnell.com/#website"
       },
-      "name" : "SwiftCLIKitAuth: Account Sign-In for SwiftCLIKit Apps",
+      "name" : "SwiftCLIKitAuth: Account Sign-In Layer for SwiftCLIKit",
       "url" : "https://www.justinpurnell.com/showcase/swift-cli-kit-auth"
     }
   ]
@@ -181,38 +181,36 @@
       </nav>
     </header>
     <div class="ig-main-content">
-      <h1 class="mainTitle">SwiftCLIKitAuth: Account Sign-In for SwiftCLIKit Apps</h1>
+      <h1 class="mainTitle">SwiftCLIKitAuth: Account Sign-In Layer for SwiftCLIKit</h1>
       <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">SwiftCLIKitAuth</p>
-      <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">4 min read</p>
+      <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">3 min read</p>
       <div class="blurb" style="width: 70.0%; max-width: 800px">
         <blockquote>
-          <p>A Swift package that gathers credentials, runs prompts, and manages sign-in sessions for command-line tools and SSH apps built on SwiftCLIKit, without owning any identity decisions.</p>
+          <p>A Swift package that handles credential gathering, prompting, and session management for SwiftCLIKit apps — both local terminal and SSH — without touching identity verification or leaking refusal reasons.</p>
         </blockquote>
         <h2>Motivation</h2>
-        <p>SwiftCLIKit provides a foundation for building command-line tools in Swift. Some of those tools need accounts — a <code>mytool login</code> flow, or an SSH app that authenticates users before granting access. Without a shared package for this, every tool author would have to wire up credential prompts, session state, and sign-in flows from scratch, and would have to make their own choices about how to handle refusals and what to depend on.</p>
-        <p>SwiftCLIKitAuth is the answer to that problem. Its mission, as stated in the project’s MASTER_PLAN.md, is to establish who someone is (as a SwiftIdentity <code>Subject</code>), how strongly that was proven, and whether the app admits them — from a local terminal or over SSH. Identity verification itself stays in SwiftIdentity’s <code>Authenticator</code>. This package gathers credentials, shows prompts, admits or refuses, and holds the session. Tools that don’t need accounts pay nothing; tools that do add only the packages for the sign-in methods they use.</p>
-        <p>The design was driven by a proposal written before coding started — <code>2026-10-20_SwiftCLIKitAuth.md</code>, approved on 2026-10-24 at revision 7, with revisions 8 and 9 decided afterward. That proposal is the authority for what the package does and how it is shaped.</p>
+        <p>SwiftCLIKit apps that call account-bound services need a <code>login</code> command. SSH apps built on SwiftCLIKitSSH need to know who connected and whether the app admits them. Without a shared layer, every app author has to wire up credential prompts, session state, and sign-in flows from scratch.</p>
+        <p>I wanted a single package that handles that surface — gathering credentials, running prompts, admitting or refusing — while keeping identity verification entirely in SwiftIdentity’s <code>Authenticator</code>. The package had to be pay-for-what-you-use: apps without accounts pull in nothing, and apps that do add only the targets they need.</p>
+        <p>The shape of that idea was settled before I wrote a line of code. A design proposal (<code>SwiftCLIKit/project/plans/proposals/2026-10-20_SwiftCLIKitAuth.md</code>) was approved on 2026-10-24 at revision 7, with revisions 8 and 9 — covering device sign-in closure ownership and other details — decided by me before development began. That proposal remained the authority throughout.</p>
         <h2>Approach</h2>
-        <p>The package is structured around a clean separation of concerns enforced by its dependency rules:</p>
-        <p><strong>Identity decisions stay out.</strong> SwiftCLIKitAuth calls <code>Authenticator.authentication(for:)</code>, the statically dispatched form from SwiftIdentity. Because it uses that form, no layer in this package can print a reason for a refusal. Every failed sign-in surfaces as “Sign-in failed” — the package cannot leak why.</p>
-        <p><strong>Method packages are not pulled in.</strong> For device sign-in flows (such as OAuth), the app provides a closure. That means swift-oauth becomes the app’s dependency, not SwiftCLIKitAuth’s. This was a deliberate decision from revision 9 of the design proposal, keeping the package’s dependency footprint minimal and giving app authors control over what they pull in.</p>
-        <p><strong>Two targets for two contexts.</strong> The package splits into <code>SwiftCLIKitAuth</code> for local terminal sign-in and <code>SwiftCLIKitAuthSSH</code> for SSH app scenarios. Each has its own test target. SSH support builds on swift-nio and swift-nio-ssh; cryptographic operations use swift-crypto. The swift-docc-plugin is included for documentation generation.</p>
-        <p>Platforms supported are macOS, iOS, and visionOS, using Swift Package Manager with tools version 6.2.</p>
+        <p>The package is split into two library targets: <code>SwiftCLIKitAuth</code> for local terminal flows and <code>SwiftCLIKitAuthSSH</code> for SSH. Each has its own test target. This keeps the SSH dependency chain — swift-nio, swift-nio-ssh — out of apps that don’t need it.</p>
+        <p>Three design rules shaped every decision:</p>
+        <ol>
+          <li><strong>Identity verification stays in SwiftIdentity.</strong> The package calls <code>Authenticator.authentication(for:)</code>, the statically dispatched form. It never inspects the result for a reason; it only learns admitted or refused.</li>
+          <li><strong>Refusals stay private.</strong> Because the package uses the statically dispatched authenticator form, no layer here can surface a reason. Every refusal the user sees reads “Sign-in failed”, with no information about why.</li>
+          <li><strong>No auth method’s dependencies belong here.</strong> For device sign-in, the app passes a closure. <code>swift-oauth</code> or anything else it calls is the app’s dependency, not this package’s. This was revision 9 of the design proposal.</li>
+        </ol>
+        <p>The package builds on swift-cli-kit for terminal interaction, swift-identity for the <code>Subject</code> and <code>Authenticator</code> types, swift-crypto for any credential handling that needs it, and swift-nio plus swift-nio-ssh for the SSH target. swift-docc-plugin is present for documentation generation.</p>
+        <p>The platforms are macOS, iOS, and visionOS, using Swift Tools version 6.2.</p>
         <h2>Results</h2>
-        <p>The project reached v0.4.0 across 30 commits from a single contributor, with four releases shipped: v0.1.0, v0.2.0, v0.3.0, and v0.4.0. All commits landed within a two-day window between October 26 and 27, 2026.</p>
-        <p>The package delivers:</p>
-        <ul>
-          <li>Local terminal sign-in flow (<code>SwiftCLIKitAuth</code> target)</li>
-          <li>SSH app sign-in flow (<code>SwiftCLIKitAuthSSH</code> target)</li>
-          <li>Test coverage via <code>SwiftCLIKitAuthTests</code> and <code>SwiftCLIKitAuthSSHTests</code></li>
-          <li>Documentation via swift-docc-plugin</li>
-        </ul>
+        <p>Five releases shipped across roughly four weeks (2026-10-26 to 2026-11-24): v0.1.0 through v0.5.0, across 31 commits on a single branch with one contributor.</p>
+        <p>The two library targets — <code>SwiftCLIKitAuth</code> and <code>SwiftCLIKitAuthSSH</code> — are covered by <code>SwiftCLIKitAuthTests</code> and <code>SwiftCLIKitAuthSSHTests</code> respectively.</p>
         <h2>Decisions</h2>
-        <p><strong>Design-first, then code.</strong> The approved design proposal preceded all implementation. Revisions 8 and 9 were decided during delivery and shaped the closure-based device sign-in approach and the statically dispatched authenticator call. I followed the proposal as the authority rather than letting implementation decisions drift from it.</p>
-        <p><strong>Static dispatch for authentication.</strong> Using <code>Authenticator.authentication(for:)</code> instead of a dynamically dispatched form means no code path in this package can inspect or surface a refusal reason. This was a deliberate privacy constraint: the package cannot accidentally expose why someone was refused.</p>
-        <p><strong>Closure injection for OAuth-style flows.</strong> Rather than depending on swift-oauth directly, device sign-in takes a closure from the app. This keeps swift-oauth out of the package’s dependency graph and lets app authors manage that dependency themselves. The tradeoff is that app authors have a little more wiring to do, but they retain full control over their dependency surface.</p>
-        <p><strong>Split targets by context.</strong> Separating the terminal and SSH targets means an app that only needs local sign-in does not pull in swift-nio or swift-nio-ssh. This follows the stated goal that apps pay only for what they use.</p>
-        <p><strong>What is unfinished or uncertain.</strong> The MASTER_PLAN.md tracks delivery against the proposal, and the project reached v0.4.0 within two days. What remains open — additional sign-in methods, further platform coverage, or additional session management features — is not documented in the available inputs, so I cannot state it here.</p>
+        <p><strong>Statically dispatched authenticator form.</strong> The design proposal specified <code>Authenticator.authentication(for:)</code> over any dynamically dispatched variant. The consequence is that neither the package nor any app layer built on it can read a refusal reason. That made the “Sign-in failed” behavior a structural guarantee rather than a convention.</p>
+        <p><strong>Two separate library targets.</strong> Splitting SSH support into <code>SwiftCLIKitAuthSSH</code> meant pulling swift-nio and swift-nio-ssh only into apps that use SSH auth. The tradeoff is two test targets to maintain.</p>
+        <p><strong>Device sign-in via closure (revision 9).</strong> Rather than taking a direct dependency on swift-oauth or any OAuth library, the package accepts a closure from the app for device sign-in flows. The app owns the OAuth dependency; this package owns only the prompt and session state around it.</p>
+        <p><strong>Single branch, no forks.</strong> With one contributor over four weeks, the overhead of branch management wasn’t justified. All 31 commits landed on the main branch directly.</p>
+        <p><strong>What’s unfinished.</strong> The git history runs to v0.5.0 in roughly a month, which is fast for a package with two distinct targets and an SSH dependency chain. I don’t have data on which of the three user-facing experiences (local <code>mytool login</code>, SSH with accounts, SSH without accounts) has complete coverage in the tests, or whether revision 8 of the design proposal is fully implemented. Those are the areas I’d verify before treating any release as stable for downstream use.</p>
       </div>
       <div class="showcase-infographics">
         <p>
@@ -277,14 +275,14 @@
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <rect class="ig-s1" x="24" y="68" width="24" height="3" /> 
             <text class="ig-label" x="24" y="106" font-size="30" font-weight="700" letter-spacing="-0.6">
-              30
+              31
             </text> 
             <text class="ig-muted" x="24" y="126" font-size="11" font-weight="600" letter-spacing="0.9">
               COMMITS
             </text> 
             <rect class="ig-s2" x="208" y="68" width="24" height="3" /> 
             <text class="ig-label" x="208" y="106" font-size="30" font-weight="700" letter-spacing="-0.6">
-              4
+              5
             </text> 
             <text class="ig-muted" x="208" y="126" font-size="11" font-weight="600" letter-spacing="0.9">
               RELEASES
@@ -360,13 +358,17 @@
               SwiftCLIKitAuth — Commit Activity
             </text> 
             <text class="ig-muted" x="576" y="32" font-size="11" text-anchor="end">
-              ~30/month · peak 30 (30 total)
+              ~15/month · peak 30 (31 total)
             </text> 
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
-            <rect class="ig-bar" x="25" y="64" width="550" height="84" /> 
+            <rect class="ig-bar" x="25" y="64" width="274" height="84" /> 
+            <rect class="ig-bar" x="301" y="146" width="274" height="2" /> 
             <line class="ig-hair" x1="24" y1="148" x2="576" y2="148" /> 
-            <text class="ig-muted" x="300" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="162" y="166" font-size="10" text-anchor="middle">
               Oct
+            </text> 
+            <text class="ig-muted" x="438" y="166" font-size="10" text-anchor="middle">
+              Nov
             </text> 
           </svg> </p>
         <p>
@@ -429,19 +431,26 @@
               SwiftCLIKitAuth — Releases
             </text> 
             <text class="ig-muted" x="576" y="32" font-size="11" text-anchor="end">
-              4 releases · latest v0.4.0
+              5 releases · latest v0.5.0
             </text> 
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <line class="ig-hair" x1="24" y1="94" x2="576" y2="94" /> 
-            <rect class="ig-bar" x="486" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="468" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="468" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="468" y="78" width="2" height="16" /> 
-            <text class="ig-label" x="487" y="70" font-size="11" font-weight="700" text-anchor="middle">
-              v0.4.0
+            <rect class="ig-bar" x="511" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="254" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="246" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="246" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="246" y="78" width="2" height="16" /> 
+            <text class="ig-label" x="512" y="70" font-size="11" font-weight="700" text-anchor="middle">
+              v0.5.0
             </text> 
-            <text class="ig-muted" x="300" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-label" x="247" y="70" font-size="11" font-weight="700" text-anchor="middle">
+              v0.3.0
+            </text> 
+            <text class="ig-muted" x="162" y="112" font-size="10" text-anchor="middle">
               Oct
+            </text> 
+            <text class="ig-muted" x="438" y="112" font-size="10" text-anchor="middle">
+              Nov
             </text> 
           </svg> </p>
       </div>
