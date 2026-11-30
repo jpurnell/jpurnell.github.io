@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="A Swift package that verifies WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them." />
+    <meta name="description" content="A Swift package that implements WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them." />
     <meta name="author" content="Justin Purnell" />
     <meta name="generator" content="Ignite v0.6.0" />
-    <title>SwiftWebAuthn: Server-Side WebAuthn Verification in Swift | Justin Purnell</title>
+    <title>Server-Side WebAuthn Verification in Swift | Justin Purnell</title>
     <link href="/css/bootstrap.min.css" rel="stylesheet" />
     <link href="/css/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="/css/ignite-core.min.css" rel="stylesheet" />
@@ -57,10 +57,10 @@
 })();
 </script>
     <meta property="og:site_name" content="Justin Purnell" />
-    <meta property="og:title" content="SwiftWebAuthn: Server-Side WebAuthn Verification in Swift" />
-    <meta name="twitter:title" content="SwiftWebAuthn: Server-Side WebAuthn Verification in Swift" />
-    <meta property="og:description" content="A Swift package that verifies WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them." />
-    <meta name="twitter:description" content="A Swift package that verifies WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them." />
+    <meta property="og:title" content="Server-Side WebAuthn Verification in Swift" />
+    <meta name="twitter:title" content="Server-Side WebAuthn Verification in Swift" />
+    <meta property="og:description" content="A Swift package that implements WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them." />
+    <meta name="twitter:description" content="A Swift package that implements WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them." />
     <meta property="og:url" content="https://www.justinpurnell.com/showcase/swiftwebauthn" />
     <meta name="twitter:domain" content="justinpurnell.com" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -136,7 +136,7 @@
         {
           "@type" : "ListItem",
           "item" : "https://www.justinpurnell.com/showcase/swiftwebauthn",
-          "name" : "SwiftWebAuthn: Server-Side WebAuthn Verification in Swift",
+          "name" : "Server-Side WebAuthn Verification in Swift",
           "position" : 2
         }
       ]
@@ -147,12 +147,12 @@
       "breadcrumb" : {
         "@id" : "https://www.justinpurnell.com/showcase/swiftwebauthn#breadcrumb"
       },
-      "description" : "A Swift package that verifies WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them.",
+      "description" : "A Swift package that implements WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them.",
       "inLanguage" : "en",
       "isPartOf" : {
         "@id" : "https://www.justinpurnell.com/#website"
       },
-      "name" : "SwiftWebAuthn: Server-Side WebAuthn Verification in Swift",
+      "name" : "Server-Side WebAuthn Verification in Swift",
       "url" : "https://www.justinpurnell.com/showcase/swiftwebauthn"
     }
   ]
@@ -181,30 +181,30 @@
       </nav>
     </header>
     <div class="ig-main-content">
-      <h1 class="mainTitle">SwiftWebAuthn: Server-Side WebAuthn Verification in Swift</h1>
+      <h1 class="mainTitle">Server-Side WebAuthn Verification in Swift</h1>
       <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">SwiftWebAuthn</p>
       <p class="blogDateTime" style="margin-left: 1em; margin-bottom: 2em">3 min read</p>
       <div class="blurb" style="width: 70.0%; max-width: 800px">
         <blockquote>
-          <p>A Swift package that verifies WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them.</p>
+          <p>A Swift package that implements WebAuthn’s registration and authentication ceremonies on the server, written from the W3C specification, so passkeys can replace passwords rather than supplement them.</p>
         </blockquote>
         <h2>Motivation</h2>
-        <p>SwiftWebAuthn implements the two WebAuthn ceremonies — registration and authentication — on the server side. The driving use case is <code>SwiftIdentity</code>, a separate package where passkeys are the only credential kind, not an optional alternative to a passphrase. The goal is to make passkeys the default path for authenticating on Apple devices, where platform authenticators and iCloud Keychain already make them practical.</p>
-        <p>The project has a written condition for its own retirement: if the maintained community implementation reaches a state that meets the bar defined in the project plan, this package should be replaced by it. That condition is documented so the decision is explicit rather than drifted into.</p>
+        <p>I built this to give <code>SwiftIdentity</code> a credential kind that removes passwords entirely. The goal is not to offer passkeys as a second factor or an alternative login path — it is to make them the default, because they are the only credential kind a person cannot accidentally expose by typing it into the wrong form.</p>
+        <p>The existing Swift ecosystem has at least one maintained WebAuthn library. I did not start from it. The MASTER_PLAN.md for this project states the condition under which I should abandon this package in favour of that one, so the decision to write from scratch carries a written exit clause. The differentiator is not novelty; it is that every step in the implementation traces directly to a numbered step in the W3C specification, with no code and no tests carried over from another project, which avoids any licence ambiguity.</p>
+        <p>A secondary target is any Swift service authenticating people on Apple platforms, where a platform authenticator and iCloud Keychain already make passkeys the path of least resistance.</p>
         <h2>Approach</h2>
-        <p>The package is written from the W3C WebAuthn specification directly. No code and no tests were copied from other implementations; the spec steps are followed in order and checked in order. The rationale is to avoid any licence ambiguity and to keep the relationship to the specification explicit.</p>
-        <p>No cryptographic primitives are implemented here. All mathematics are delegated to <code>swift-crypto</code>. SwiftWebAuthn parses the wire format, walks the specification’s verification steps, and delegates the actual cryptographic operations.</p>
-        <p>The package includes a CBOR decoder scoped to the subset of CBOR that an attestation object uses. It rejects everything outside that subset. The intent is to fail closed on attacker-supplied bytes rather than to be a general-purpose CBOR library.</p>
-        <p>The dependency list reflects this division of responsibility: <code>swift-crypto</code> for the mathematics, <code>SwiftDeterminism</code> and <code>swift-identity</code> for integration with the broader identity infrastructure, and <code>swift-docc-plugin</code> for documentation generation.</p>
-        <p>The target list includes a <code>CaptureHTTP</code> target and a <code>webauthn-capture</code> executable alongside the main library and its identity integration layer. These support development-time ceremony capture for testing real authenticator responses against the verifier.</p>
+        <p>The package is structured around the two ceremonies the specification defines: registration and authentication. No cryptographic primitives live here — <code>swift-crypto</code> does the mathematics. The package parses the ceremony inputs and checks the specification’s steps in order.</p>
+        <p>The one piece of bespoke parsing is a CBOR decoder scoped to the subset an attestation object actually uses. It rejects everything outside that subset. The reasoning is that the input arrives from an authenticator that may be under attacker control, so failing closed on unexpected bytes is preferable to being permissive.</p>
+        <p>Dependencies are <code>swift-crypto</code> for cryptography, <code>SwiftDeterminism</code> and <code>swift-identity</code> for integration with the broader identity layer I maintain, and <code>swift-docc-plugin</code> for documentation generation. The <code>SwiftWebAuthnIdentity</code> target is the bridge that connects the WebAuthn ceremonies to <code>SwiftIdentity</code> as a credential kind. A <code>CaptureHTTP</code> target and a <code>webauthn-capture</code> command-line tool handle local testing against a real browser and authenticator.</p>
+        <p>The package targets macOS and is written against Swift Tools version 6.2 with strict concurrency in mind.</p>
         <h2>Results</h2>
-        <p>Three releases shipped across roughly seven weeks: 0.1.0, 0.2.0, and 0.2.1. The repository has 31 commits from one contributor. The package targets macOS and is built with Swift tools version 6.2. Test targets exist for the core library (<code>SwiftWebAuthnTests</code>), the identity integration (<code>SwiftWebAuthnIdentityTests</code>), and the HTTP capture harness (<code>CaptureHTTPTests</code>).</p>
+        <p>The project shipped five releases across roughly twelve weeks, from 0.1.0 through 0.3.0, with 39 commits from a single contributor. The targets <code>SwiftWebAuthnTests</code> and <code>SwiftWebAuthnIdentityTests</code> and <code>CaptureHTTPTests</code> exist as named test targets. No session data from Claude Code was recorded against this project.</p>
         <h2>Decisions</h2>
-        <p><strong>Written from the specification, not from an existing implementation.</strong> The project plan names this explicitly and gives the reason: no copied code means no licence question, and the specification is the authoritative source regardless. A maintained external implementation is kept as a comparison bar, not a starting point.</p>
-        <p><strong>Narrow CBOR decoder rather than a general one.</strong> The attestation object uses a small, predictable subset of CBOR. Accepting only that subset means attacker-supplied bytes that fall outside it are rejected at the parser rather than passed further into verification logic.</p>
-        <p><strong>No cryptographic primitives.</strong> The choice to delegate all mathematics to <code>swift-crypto</code> keeps the attack surface of this package limited to parsing and step sequencing. The correctness of the elliptic curve operations and hashing is <code>swift-crypto</code>’s responsibility.</p>
-        <p><strong>A capture harness as a development tool.</strong> The <code>webauthn-capture</code> executable and <code>CaptureHTTP</code> target exist so real authenticator responses can be captured during development and replayed against the verifier. This makes it possible to test with actual platform authenticator output rather than synthetic test vectors alone.</p>
-        <p><strong>The abandonment condition is written down.</strong> The project plan states the condition under which this package should be replaced by the maintained community implementation. This is unresolved in the sense that the condition has not been evaluated yet — the package is under active development and the community implementation’s state relative to that bar has not been formally assessed.</p>
+        <p><strong>Write from the specification, not from an existing implementation.</strong> The W3C WebAuthn Level 3 specification numbers its steps. The implementation follows those numbers. This makes it possible to audit a step in the code against the specification without tracing through someone else’s abstractions first. It also avoids any licence question from the maintained reference implementation.</p>
+        <p><strong>A written abandonment condition.</strong> The MASTER_PLAN.md names the condition under which this package should be retired in favour of the maintained community implementation. That condition is stated before the work is finished rather than after, which keeps the decision from drifting.</p>
+        <p><strong>Narrow CBOR decoder.</strong> A general-purpose CBOR decoder would accept types the attestation object never produces. The decoder here refuses them. If an unexpected byte sequence arrives, it fails rather than proceeding with a partial parse. This is the deliberate trade-off: less reusable code in exchange for a smaller attack surface on inputs the server does not control.</p>
+        <p><strong>No primitives.</strong> The elliptic curve operations, hashing, and signature verification are entirely delegated to <code>swift-crypto</code>. This keeps the security-critical mathematics in an audited library and limits the surface of this package to parsing and step sequencing.</p>
+        <p><strong>What is unfinished.</strong> At 0.3.0 the package is still pre-1.0. The integration with <code>SwiftIdentity</code> exists as a named target but the full credential lifecycle — storage, retrieval, and revocation — is ongoing work. The <code>CaptureHTTP</code> tooling enables end-to-end testing against a browser but that test surface is not yet automated.</p>
       </div>
       <div class="showcase-infographics">
         <p>
@@ -269,14 +269,14 @@
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <rect class="ig-s1" x="24" y="68" width="24" height="3" /> 
             <text class="ig-label" x="24" y="106" font-size="30" font-weight="700" letter-spacing="-0.6">
-              31
+              39
             </text> 
             <text class="ig-muted" x="24" y="126" font-size="11" font-weight="600" letter-spacing="0.9">
               COMMITS
             </text> 
             <rect class="ig-s2" x="208" y="68" width="24" height="3" /> 
             <text class="ig-label" x="208" y="106" font-size="30" font-weight="700" letter-spacing="-0.6">
-              3
+              5
             </text> 
             <text class="ig-muted" x="208" y="126" font-size="11" font-weight="600" letter-spacing="0.9">
               RELEASES
@@ -352,17 +352,21 @@
               SwiftWebAuthn — Commit Activity
             </text> 
             <text class="ig-muted" x="576" y="32" font-size="11" text-anchor="end">
-              ~15/month · peak 30 (31 total)
+              ~13/month · peak 30 (39 total)
             </text> 
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
-            <rect class="ig-bar" x="25" y="64" width="274" height="84" /> 
-            <rect class="ig-bar" x="301" y="146" width="274" height="2" /> 
+            <rect class="ig-bar" x="25" y="64" width="182" height="84" /> 
+            <rect class="ig-bar" x="209" y="146" width="182" height="2" /> 
+            <rect class="ig-bar" x="393" y="126" width="182" height="22" /> 
             <line class="ig-hair" x1="24" y1="148" x2="576" y2="148" /> 
-            <text class="ig-muted" x="162" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="116" y="166" font-size="10" text-anchor="middle">
               Sep
             </text> 
-            <text class="ig-muted" x="438" y="166" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="300" y="166" font-size="10" text-anchor="middle">
               Oct
+            </text> 
+            <text class="ig-muted" x="484" y="166" font-size="10" text-anchor="middle">
+              Nov
             </text> 
           </svg> </p>
         <p>
@@ -425,24 +429,29 @@
               SwiftWebAuthn — Releases
             </text> 
             <text class="ig-muted" x="576" y="32" font-size="11" text-anchor="end">
-              3 releases · latest 0.2.1
+              5 releases · latest 0.3.0
             </text> 
             <rect class="ig-rule" x="24" y="44" width="552" height="3" /> 
             <line class="ig-hair" x1="24" y1="94" x2="576" y2="94" /> 
-            <rect class="ig-bar" x="477" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="124" y="78" width="2" height="16" /> 
-            <rect class="ig-bar" x="106" y="78" width="2" height="16" /> 
-            <text class="ig-label" x="478" y="70" font-size="11" font-weight="700" text-anchor="middle">
-              0.2.1
+            <rect class="ig-bar" x="532" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="458" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="326" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="90" y="78" width="2" height="16" /> 
+            <rect class="ig-bar" x="78" y="78" width="2" height="16" /> 
+            <text class="ig-label" x="533" y="70" font-size="11" font-weight="700" text-anchor="middle">
+              0.3.0
             </text> 
-            <text class="ig-label" x="107" y="70" font-size="11" font-weight="700" text-anchor="middle">
+            <text class="ig-label" x="79" y="70" font-size="11" font-weight="700" text-anchor="middle">
               0.1.0
             </text> 
-            <text class="ig-muted" x="162" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="116" y="112" font-size="10" text-anchor="middle">
               Sep
             </text> 
-            <text class="ig-muted" x="438" y="112" font-size="10" text-anchor="middle">
+            <text class="ig-muted" x="300" y="112" font-size="10" text-anchor="middle">
               Oct
+            </text> 
+            <text class="ig-muted" x="484" y="112" font-size="10" text-anchor="middle">
+              Nov
             </text> 
           </svg> </p>
       </div>

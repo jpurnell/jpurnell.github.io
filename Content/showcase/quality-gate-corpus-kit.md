@@ -1,8 +1,8 @@
 ---
 title: CorpusKit: Single-Implementation Corpus Reader and Writer for Quality-Gate Telemetry
-description: A Swift library that enforces one canonical schema for reading and writing telemetry, snapshots, and judgment artifacts across the quality-gate toolchain.
+description: The authoritative Swift library for reading and writing quality-gate corpus artifacts — telemetry, snapshots, and derived judgments — across macOS and iOS.
 date: 2026-10-30 12:25
-lastModified: 2026-11-10
+lastModified: 2026-11-30
 tags: showcase, quality-gate-corpus-kit, selfReflection
 layout: ShowcaseLayout
 style: caseStudy
@@ -12,36 +12,38 @@ published: true
 
 # CorpusKit: Single-Implementation Corpus Reader and Writer for Quality-Gate Telemetry
 
-> A Swift library that enforces one canonical schema for reading and writing telemetry, snapshots, and judgment artifacts across the quality-gate toolchain.
+> The authoritative Swift library for reading and writing quality-gate corpus artifacts — telemetry, snapshots, and derived judgments — across macOS and iOS.
 
 ## Motivation
 
-The quality-gate system I'm building depends on longitudinal telemetry — data that only has meaning if it's comparable across time. That comparability breaks the moment two separate pieces of code write to the same corpus with slightly different assumptions about schema. You end up with two schemas in practice, even if they started identical, and the series becomes untrustworthy.
+The quality-gate system I'm building depends on longitudinal telemetry: data that only means something when you can compare one point to another across time. That comparison breaks the moment two different pieces of code write the same kind of artifact with slightly different schemas. You end up with two series that can't be joined, and the whole point of collecting the data is gone.
 
-CorpusKit exists to prevent that. It's the single implementation that all other tools in the quality-gate ecosystem depend on for reading and writing corpus data: telemetry, snapshots, and derived judgment artifacts. The MASTER_PLAN.md names this directly — "one implementation" is the entire point, not a secondary goal.
+CorpusKit exists to prevent that. The MASTER_PLAN.md for the project states the mission directly: "one implementation" of the corpus reader and writer. Every target in the system that touches telemetry, snapshots, or judgment artifacts goes through this library. There is no second writer.
+
+Beyond the data-integrity argument, I wanted a single place to evolve the schema. When a format changes, it changes here, and every consumer gets the update through the package dependency.
 
 ## Approach
 
-The package is written in Swift targeting macOS and iOS, using Swift 6.2 tooling. It has three declared dependencies: `quality-gate-types` (the shared type definitions the rest of the ecosystem uses), `Yams` for YAML serialization, and `swift-docc-plugin` for documentation generation.
+The package is written in Swift targeting macOS and iOS, using Swift Package Manager with tools version 6.2. It depends on `quality-gate-types` for shared domain types, `Yams` for YAML serialization, and the `swift-docc-plugin` for documentation generation.
 
-The package is organized into several targets beyond the core `CorpusKit` library: `IJSAggregator`, `IJSPolicyDiscovery`, `IJSDashboardCore`, and `JudgmentWorkbench`, each with corresponding test targets. This separation lets the aggregation, policy discovery, dashboard, and workbench concerns evolve independently while still sharing the single corpus I/O layer underneath.
+The package is organized into several named targets beyond the core `CorpusKit` library: `IJSAggregator`, `IJSPolicyDiscovery`, `IJSDashboardCore`, and `JudgmentWorkbench`. Each has a corresponding test target. This structure keeps the aggregation logic, policy discovery, dashboard data preparation, and workbench tooling separate while still living inside the one-implementation boundary — they all depend on the same `CorpusKit` core rather than reimplementing any read or write path.
 
-A `CLAUDE.md` file is present and covers architecture, project conventions, development workflow, and quality gate requirements. I used one Claude Code session during development — four messages, one commit, fully achieved — for a contained, specific task rather than exploratory work.
+The CLAUDE.md file describes architecture sections, project conventions, a defined development workflow, and a quality gate that runs before any change is considered done. I followed that workflow throughout development.
 
 ## Results
 
-The library shipped its 1.0.0 release on or shortly after July 9, 2026, the date of the first commit, and has reached 1.26.0 as of the latest commit on October 28, 2026 — 34 releases across roughly four months of active development, across 70 commits on 11 branches. The release cadence is dense: most versions are minor increments, with occasional patch releases (1.3.1, 1.6.1, 1.6.2, 1.12.1, 1.19.1, 1.22.1) indicating fixes made between feature releases.
+The library reached version 1.27.0 across 35 releases in roughly four months (first commit July 2026, latest November 2026), with 73 commits from a single contributor across 11 branches. The release history shows consistent, incremental versioning — mostly minor releases with occasional patch corrections — which reflects the pace of adding format support and new targets as the broader quality-gate system expanded.
 
-Test targets exist for all four named subsystems — `CorpusKitTests`, `IJSAggregatorTests`, `JudgmentWorkbenchTests`, `IJSPolicyDiscoveryTests`, `IJSDashboardCoreTests` — covering the full surface of the package.
+The package ships eight targets in total (four library targets, four test targets) and runs on both macOS and iOS, covering the deployment contexts where corpus data needs to be read.
 
 ## Decisions
 
-**Single-writer constraint as the organizing principle.** The architectural decision to enforce one implementation rather than a shared protocol with multiple implementors is stated explicitly in MASTER_PLAN.md. I chose to centralize corpus I/O here rather than distribute it, accepting tighter coupling between tools in exchange for guaranteed schema consistency.
+**One package, not one file per consumer.** The temptation with a shared schema library is to let each consumer own its own serialization and just share the type definitions. I didn't do that. All read and write logic lives in `CorpusKit` and the named targets that build on it. The cost is that adding a new artifact kind requires a change here rather than locally in a consuming package; the benefit is that the schema stays singular.
 
-**YAML as the serialization format.** The Yams dependency means corpus artifacts are stored and read as YAML rather than JSON or a binary format. This keeps files human-readable and diff-friendly, which matters for a longitudinal data store where you may need to inspect or debug historical entries directly.
+**YAML via Yams.** Corpus artifacts are YAML rather than JSON or a binary format. YAML is readable in a text editor and diffable in version control, which matters when debugging why two telemetry points diverged. Yams is the established Swift YAML library, so this was a straightforward dependency choice rather than a custom parser.
 
-**Separate targets for subsystems.** Breaking `IJSAggregator`, `IJSPolicyDiscovery`, `IJSDashboardCore`, and `JudgmentWorkbench` into distinct targets within the same package rather than separate packages keeps everything versioned together. A breaking change to the corpus schema shows up as a single version bump that all consumers must adopt simultaneously, rather than a cascade of coordinated updates across repositories.
+**Separate targets for aggregation, policy discovery, dashboard, and workbench.** Rather than a monolithic library, I split distinct responsibilities into named targets within the same package. This keeps compilation scopes smaller and makes it possible to depend on only the targets a given consumer needs without pulling in the full surface area.
 
-**No design-first workflow.** There are no design proposals on record for this project. Development proceeded from the architectural premise in MASTER_PLAN.md directly into implementation.
+**No design-first workflow.** There were no design proposals before or during development. The architecture evolved through the commit history rather than from a spec written ahead of time. The CLAUDE.md document captures the conventions and rules that accumulated, but those were written to reflect practice rather than to prescribe it in advance.
 
-What remains uncertain is how the schema will need to evolve as the judgment and dashboard subsystems mature — the 1.26.0 release suggests ongoing change, and the minor-version-heavy history indicates the schema isn't yet stable enough to freeze.
+**What's unfinished.** The versioning has been consistent but the minor version is at 27 after four months, which means the schema has changed frequently. I haven't yet formalized a compatibility policy — there's no declared stability guarantee for any of the serialized formats, and consumers in the same monorepo environment update in lockstep. If the library ever needs to serve consumers that can't update immediately, a migration or compatibility layer would need to be added.

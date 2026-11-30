@@ -1,8 +1,8 @@
 ---
-title: IconquerClient: WebSocket Client Library for iConquer Multiplayer
-description: A Swift library that connects to the iConquer game server over WebSocket and presents the remote session through the same interface as a local game, so the UI layer doesn't branch on transport.
+title: IconquerClient: WebSocket Client Library for the iConquer Game Server
+description: A Swift package that wraps a WebSocket connection to a hosted iConquer game behind the same session interface the UI already uses for local play.
 date: 2026-05-12 15:56
-lastModified: 2026-11-10
+lastModified: 2026-11-30
 tags: showcase, iConquer, selfReflection
 layout: ShowcaseLayout
 style: caseStudy
@@ -10,38 +10,38 @@ project: iConquer
 published: true
 ---
 
-# IconquerClient: WebSocket Client Library for iConquer Multiplayer
+# IconquerClient: WebSocket Client Library for the iConquer Game Server
 
-> A Swift library that connects to the iConquer game server over WebSocket and presents the remote session through the same interface as a local game, so the UI layer doesn't branch on transport.
+> A Swift package that wraps a WebSocket connection to a hosted iConquer game behind the same session interface the UI already uses for local play.
 
 ## Motivation
 
-iConquer is a multiplayer strategy game I'm building. The server hosts games, and clients need a way to join and participate over the network. I wanted the presentation layer — `IconquerApp` and `IconquerUI` — to treat a remote game session identically to a local one. That meant the client library had to conform to whatever session shape the rest of the system already expected, hiding the transport entirely.
+iConquer is a multiplayer game with a client–server architecture. The presentation layer — `IconquerApp` and `IconquerUI` — needed a way to join a remotely hosted game without the UI code branching on whether the session was local or networked. I built IconquerClient to handle that transport boundary: it connects to the iConquer WebSocket server and presents the resulting session through the same interface as a local game session. The goal was that the UI would not need to know which kind of session it held.
 
-I also wanted this library usable by test harnesses that exercise the server protocol, not just by the UI. That argued for keeping it a standalone Swift package rather than embedding it in the app target.
+A secondary goal was test harness support — anything that needs to exercise the server's protocol should be able to use this library to do so without pulling in UI code.
 
 ## Approach
 
-The library is written in Swift and targets macOS, iOS, tvOS, and visionOS. It depends on SwiftNIO rather than URLSession's built-in WebSocket support. The motivation for that choice is that the iConquer server itself is server-side Swift, and SwiftNIO keeps the networking layer consistent on both sides. It also means the client can run on Linux if a test harness ever needs it.
+The library targets macOS, iOS, tvOS, and visionOS, and is built on SwiftNIO rather than URLSession WebSockets. That choice makes the package usable in server-side Swift contexts and on Linux, where URLSession is not available. TLS support comes from SwiftTLSKit.
 
-Transport selection is scheme-driven: a `wss://` URL gets TLS via SwiftTLSKit; anything else that isn't `ws://` is an error. There's no fallback to plaintext when TLS is requested. Connection state and server rejections surface as typed Swift errors rather than opaque string messages or untyped callbacks.
+Transport selection is encoded in the URL scheme: a `wss://` URL gets a TLS connection; anything that would fall back to plaintext is an error instead. Connection state and server-side rejections surface as typed Swift errors rather than opaque failures or string messages.
 
-The package declares two targets — `IconquerClient` and `IconquerClientTests` — and pulls in `IconquerCore` for the shared protocol types that both the server and client understand.
+The package depends on IconquerCore, which defines the shared protocol types and session interface that both local and remote sessions conform to. IconquerClient's job is to implement that interface over a WebSocket.
 
-There were no design proposals or formal design-first documents. No Claude Code sessions were involved in this work.
+The Swift tools version is 6.2, and swift-docc-plugin is included as a dependency for generating documentation.
 
 ## Results
 
-The project reached two tagged releases — v0.1.0 and v0.2.0 — across 26 commits from a single contributor, with development running from April 2026 through October 2026. Two branches exist in the repository. The library covers macOS, iOS, tvOS, and visionOS as declared platform targets.
+The project reached four releases across roughly seven months of development: v0.1.0, v0.2.0, a beta v0.3.0-beta.1, and the stable v0.3.0. There are 29 commits from one contributor across two branches. The package includes an `IconquerClientTests` target.
 
 ## Decisions
 
-**SwiftNIO over URLSession WebSockets.** URLSession's WebSocket API is Apple-platform-only and doesn't align with the server's own networking layer. SwiftNIO works across platforms and matches what the server uses, which simplifies reasoning about protocol behavior end to end.
+**SwiftNIO over URLSession WebSockets.** URLSession's WebSocket support is Apple-platform-only. Because IconquerCore and the game server are themselves Swift packages that run on Linux, using SwiftNIO keeps all three layers on a common networking foundation and allows test harnesses to run outside Apple platforms.
 
-**Scheme-based transport selection.** Rather than accepting a flag or configuration option to toggle TLS, the URL scheme determines the transport. `wss://` means TLS or failure; `ws://` means plaintext. This removes a class of misconfiguration where TLS is intended but not enforced.
+**Scheme-driven transport with no plaintext fallback.** Rather than accepting any URL and silently degrading, the library treats a non-`wss://` scheme as an error condition. This avoids accidental unencrypted connections in production without requiring callers to pass a separate flag.
 
-**Typed errors over opaque failures.** Connection state transitions and server rejections are represented as specific Swift error types rather than generic errors or string descriptions. This makes it possible for callers to handle specific failure modes rather than inspecting messages.
+**Typed errors for connection state and rejections.** The server can reject a join attempt for several reasons. Surfacing those as distinct Swift error cases rather than a single generic failure means callers can respond differently to, for example, a full lobby versus an authentication failure.
 
-**Conforming to the local session interface.** The remote session presents the same shape as a local game session so the UI doesn't need a branch for remote vs. local play. This is the central architectural constraint the library is built around, and it's what ties the dependency on `IconquerCore` together — both sides of the connection share the same protocol types.
+**Session interface parity with local play.** The requirement that `IconquerApp` and `IconquerUI` not branch on transport means the remote session must conform to whatever interface the local session already presents. That constraint is defined in IconquerCore; this library's scope is limited to satisfying it over WebSocket.
 
-What remains unfinished or uncertain: the two-branch structure suggests active development, and v0.2.0 is the latest public release as of October 2026. I haven't published specific test coverage numbers. The test target exists, but how thoroughly the protocol edge cases are exercised isn't captured here.
+What remains open: the beta-to-stable gap between v0.3.0-beta.1 and v0.3.0 is not documented in the available history, so I cannot say what changed between them. The test target exists but no test counts are recorded here, so coverage is uncharacterized.
