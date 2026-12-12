@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **The skins gallery, with a live accent page, at `/design-tokens/` (2026-12-12).** `/design-tokens/gallery/` is DesignTokens 1.0.0's static skins gallery, unchanged; `/design-tokens/live/` lets a visitor pick a theme, light or dark, and an accent colour, repaints at once, and (loading the WebAssembly engine, about 4 MB, only the first time a colour is chosen) says which contrast checks the accent newly fails. The folder is built by DesignTokensWeb's `scripts/stage-gallery.sh` and is plain static files: `Assets/design-tokens/` is the source Ignite copies and `docs/design-tokens/` is the same bytes, so this branch deploys without rebuilding every other page (a later `swift run IgniteStarter` produces the same copy). `PROVENANCE.txt` in it names the DesignTokens release and revision, the DesignTokensWeb revision and the module's SHA-384. No page links to it yet; the nav is Swift and is left for the owner. The module is 14.8 MB (about 4.3 MB gzipped; GitHub Pages serves no brotli); replacing it adds a new blob to this repository each time.
 - **`projects` in `cv.json` (2026-11-14).** Seven Swift projects (quality-gate-swift, SwiftMCPServer, SwiftMCPClient,
   swift-oauth, GeoSEOMCP, geo-audit, BusinessMath), each with a role, period, topic tags, and two highlights copied
   verbatim from `portfolio.json`. The site does not render them; CoverLetterWriter's `--tailor` reads them and adds the
