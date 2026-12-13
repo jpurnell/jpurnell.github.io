@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- **The site's own DesignTokens requirement is `from: "1.0.0"` (2026-12-13), not `0.11.0`.** Only the test target uses it (`DesignTokensTests`); it resolves 1.1.0, the version the published gallery was generated from, and all 123 tests pass. The site's generated pages do not depend on it, so `docs/` is unchanged.
 - **The gallery and live page are refreshed to DesignTokens 1.1.0 (2026-12-12).** FT and Economist now carry their faces on the page, not only on charts (the Economist's condensed face and the FT's serif headings; each shows where the browser can use an installed copy, which in Safari means not at all), and the gallery says so. The engine module is rebuilt (the same size, 14.8 MB, about 4.3 MB gzipped).
 - **The site serves two fonts for the Princeton 2000 theme** (`/design-tokens/fonts/`: Libre Franklin, five files, and TAY Lennon, about 100 KB in all, with `fonts.css` and `PROVENANCE.md`), so that theme shows in Safari as well as Chrome; Safari does not use fonts installed on a device but does use fonts a page serves. One stylesheet link is added to the gallery page for them; the rest of DesignTokens' page is unchanged. No other font is served. Replacing the module adds a new blob to this repository, as before.
 
